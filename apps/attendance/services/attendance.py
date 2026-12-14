@@ -1,0 +1,82 @@
+from uuid import UUID
+
+from django.db.models import QuerySet
+from rest_framework.exceptions import NotFound, ValidationError
+
+from apps.academics.repositories import EnrollmentRepository
+from apps.attendance.models import Attendance, AttendanceStatus, Lesson
+from apps.attendance.repositories import AttendanceRepository, LessonRepository
+from apps.attendance.services.common import require_center_id
+from apps.users.models import CustomUser, UserRole
+
+
+class AttendanceService:
+    def __init__(
+        self,
+        attendance_repository: AttendanceRepository,
+        lesson_repository: LessonRepository,
+        enrollment_repository: EnrollmentRepository,
+    ) -> None:
+        self._attendance_repository = attendance_repository
+        self._lesson_repository = lesson_repository
+        self._enrollment_repository = enrollment_repository
+
+    def _get_accessible_lesson(self, *, actor: CustomUser, lesson_id: UUID) -> Lesson:
+        center_id = require_center_id(actor)
+        teacher_id = actor.id if actor.role == UserRole.TEACHER else None
+        lesson = self._lesson_repository.get_by_id_in_center(
+            lesson_id=lesson_id,
+            center_id=center_id,
+            teacher_id=teacher_id,
+        )
+        if lesson is None:
+            raise NotFound("Dars topilmadi.")
+        return lesson
+
+    def list_lesson_attendance(
+        self,
+        *,
+        actor: CustomUser,
+        lesson_id: UUID,
+    ) -> QuerySet[Attendance]:
+        lesson = self._get_accessible_lesson(actor=actor, lesson_id=lesson_id)
+        return self._attendance_repository.list_by_lesson(
+            lesson_id=lesson.id,
+            center_id=lesson.center_id,
+        )
+
+    def mark_attendance(
+        self,
+        *,
+        actor: CustomUser,
+        lesson_id: UUID,
+        items: list[tuple[UUID, AttendanceStatus]],
+    ) -> list[Attendance]:
+        if not items:
+            raise ValidationError({"items": "Kamida bitta o'quvchi yuborilishi kerak."})
+
+        lesson = self._get_accessible_lesson(actor=actor, lesson_id=lesson_id)
+
+        seen_ids: set[UUID] = set()
+        for student_id, _ in items:
+            if student_id in seen_ids:
+                raise ValidationError(
+                    {"items": "So'rovda bir xil o'quvchi takrorlanmasligi kerak."}
+                )
+            seen_ids.add(student_id)
+
+        active_student_ids = self._enrollment_repository.get_active_student_ids_in_group(
+            group_id=lesson.group_id,
+            center_id=lesson.center_id,
+        )
+        invalid_ids = seen_ids - active_student_ids
+        if invalid_ids:
+            raise ValidationError(
+                {"items": "Faqat ushbu guruhda faol bo'lgan o'quvchilarga davomat belgilanadi."}
+            )
+
+        return self._attendance_repository.upsert_bulk(
+            center_id=lesson.center_id,
+            lesson_id=lesson.id,
+            items=items,
+        )

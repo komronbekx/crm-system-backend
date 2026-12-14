@@ -25,6 +25,7 @@ INSTALLED_APPS = [
     'apps.users.apps.UsersConfig',
     'apps.academics.apps.AcademicsConfig',
     'apps.finance.apps.FinanceConfig',
+    'apps.attendance.apps.AttendanceConfig',
 ]
 
 MIDDLEWARE = [
