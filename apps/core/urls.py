@@ -4,4 +4,6 @@ from .views import HealthResponseView
 urlpatterns = [
     path('health/', HealthResponseView.as_view(), name='health'),
     path('', include('apps.users.urls')),
+    path("", include("apps.academics.urls")),
+
 ]

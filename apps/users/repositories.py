@@ -20,13 +20,13 @@ class UserRepository(BaseRepository):
         )
 
     def create_staff(
-        self,
-        *,
-        center_id: UUID,
-        full_name: str,
-        phone_number: str,
-        password: str,
-        role: UserRole,
+            self,
+            *,
+            center_id: UUID,
+            full_name: str,
+            phone_number: str,
+            password: str,
+            role: UserRole,
     ) -> CustomUser:
         return CustomUser.objects.create_user(
             phone_number=phone_number,
@@ -35,3 +35,6 @@ class UserRepository(BaseRepository):
             role=role,
             center_id=center_id,
         )
+
+    def get_by_id_in_center(self, *, user_id: UUID, center_id: UUID) -> CustomUser | None:
+        return CustomUser.objects.filter(id=user_id, center_id=center_id).first()
