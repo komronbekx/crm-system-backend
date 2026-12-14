@@ -5,5 +5,5 @@ urlpatterns = [
     path('health/', HealthResponseView.as_view(), name='health'),
     path('', include('apps.users.urls')),
     path("", include("apps.academics.urls")),
-
+    path("", include("apps.finance.urls")),
 ]
