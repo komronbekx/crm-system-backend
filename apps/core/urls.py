@@ -6,4 +6,5 @@ urlpatterns = [
     path('', include('apps.users.urls')),
     path("", include("apps.academics.urls")),
     path("", include("apps.finance.urls")),
+    path("", include("apps.attendance.urls")),
 ]
