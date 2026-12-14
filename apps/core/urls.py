@@ -1,6 +1,7 @@
-from django.urls import path
+from django.urls import path, include
 from .views import HealthResponseView
 
 urlpatterns = [
     path('health/', HealthResponseView.as_view(), name='health'),
+    path('', include('apps.users.urls')),
 ]
