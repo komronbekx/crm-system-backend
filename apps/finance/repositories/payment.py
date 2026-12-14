@@ -1,0 +1,72 @@
+from datetime import date
+from decimal import Decimal
+from uuid import UUID
+
+from django.db.models import QuerySet
+
+from apps.core.repositories import BaseRepository
+from apps.finance.models import Payment, PaymentStatus, PaymentType
+
+
+class PaymentRepository(BaseRepository):
+    model = Payment
+
+    def list_by_center(
+        self,
+        *,
+        center_id: UUID,
+        enrollment_id: UUID | None = None,
+        status: PaymentStatus | None = None,
+        payment_type: PaymentType | None = None,
+    ) -> QuerySet[Payment]:
+        qs = (
+            Payment.objects.filter(center_id=center_id)
+            .select_related("enrollment__student", "enrollment__group")
+            .order_by("-payment_date", "-created_at")
+        )
+        if enrollment_id is not None:
+            qs = qs.filter(enrollment_id=enrollment_id)
+        if status is not None:
+            qs = qs.filter(status=status)
+        if payment_type is not None:
+            qs = qs.filter(payment_type=payment_type)
+        return qs
+
+    def get_by_id_in_center(
+        self,
+        *,
+        payment_id: UUID,
+        center_id: UUID,
+    ) -> Payment | None:
+        return (
+            Payment.objects.filter(id=payment_id, center_id=center_id)
+            .select_related("enrollment__student", "enrollment__group")
+            .first()
+        )
+
+    def create_payment(
+        self,
+        *,
+        center_id: UUID,
+        enrollment_id: UUID,
+        payment_type: PaymentType,
+        amount: Decimal,
+        payment_date: date,
+    ) -> Payment:
+        payment = Payment.objects.create(
+            center_id=center_id,
+            enrollment_id=enrollment_id,
+            payment_type=payment_type,
+            amount=amount,
+            payment_date=payment_date,
+            status=PaymentStatus.ACTIVE,
+        )
+        return Payment.objects.select_related(
+            "enrollment__student",
+            "enrollment__group",
+        ).get(id=payment.id)
+
+    def cancel_payment(self, *, payment: Payment) -> Payment:
+        payment.status = PaymentStatus.CANCELLED
+        payment.save(update_fields=["status"])
+        return payment
