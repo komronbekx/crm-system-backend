@@ -1,7 +1,8 @@
 from uuid import UUID
 
 from django.db.models import QuerySet
-from rest_framework.exceptions import NotFound, ValidationError
+from django.utils import timezone
+from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 
 from apps.academics.repositories import EnrollmentRepository
 from apps.attendance.models import Attendance, AttendanceStatus, Lesson
@@ -56,6 +57,14 @@ class AttendanceService:
             raise ValidationError({"items": "Kamida bitta o'quvchi yuborilishi kerak."})
 
         lesson = self._get_accessible_lesson(actor=actor, lesson_id=lesson_id)
+
+        if (
+            actor.role == UserRole.TEACHER
+            and lesson.lesson_date != timezone.localdate()
+        ):
+            raise PermissionDenied(
+                "O'qituvchi faqat bugungi dars davomatini belgilashi yoki o'zgartirishi mumkin."
+            )
 
         seen_ids: set[UUID] = set()
         for student_id, _ in items:
