@@ -43,7 +43,7 @@ from apps.academics.serializers import (
     GroupReadSerializer,
     GroupWriteSerializer,
     StudentReadSerializer,
-    StudentWriteSerializer,
+    StudentWriteSerializer, GroupFilterSerializer,
 )
 from apps.users.models import CustomUser
 
@@ -121,7 +121,14 @@ class GroupListCreateView(GenericAPIView[Group]):
     @group_list_schema
     def get(self, request: Request) -> Response:
         actor = _get_actor(request)
-        queryset = get_group_service().list_groups(actor=actor)
+        filter_serializer = GroupFilterSerializer(data=request.query_params)
+        filter_serializer.is_valid(raise_exception=True)
+        branch_id = filter_serializer.validated_data.get("branch_id")
+
+        queryset = get_group_service().list_groups(
+            actor=actor,
+            branch_id=branch_id,
+        )
         page = self.paginate_queryset(queryset)
         if page is not None:
             return self.get_paginated_response(
@@ -252,6 +259,7 @@ class EnrollmentListCreateView(GenericAPIView[Enrollment]):
             group_id=filters.get("group_id"),
             student_id=filters.get("student_id"),
             status=EnrollmentStatus(raw_status) if raw_status is not None else None,
+            branch_id=filters.get("branch_id"),
         )
         page = self.paginate_queryset(queryset)
         if page is not None:

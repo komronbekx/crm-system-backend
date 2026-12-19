@@ -58,6 +58,9 @@ class GroupWriteSerializer(serializers.Serializer[dict[str, Any]]):
     branch_id = serializers.UUIDField(required=False, allow_null=True, default=None)
 
 
+class GroupFilterSerializer(serializers.Serializer[dict[str, Any]]):
+    branch_id = serializers.UUIDField(required=False)
+
 
 class StudentReadSerializer(serializers.ModelSerializer[Student]):
     class Meta:
@@ -74,6 +77,13 @@ class StudentWriteSerializer(serializers.Serializer[dict[str, Any]]):
 class EnrollmentReadSerializer(serializers.ModelSerializer[Enrollment]):
     student_name = serializers.CharField(source="student.full_name", read_only=True)
     group_title = serializers.CharField(source="group.title", read_only=True)
+    branch_id = serializers.UUIDField(source="group.branch_id", read_only=True, allow_null=True)
+    branch_name = serializers.CharField(
+        source="group.branch.name",
+        read_only=True,
+        allow_null=True,
+        default=None,
+    )
 
     class Meta:
         model = Enrollment
@@ -83,6 +93,8 @@ class EnrollmentReadSerializer(serializers.ModelSerializer[Enrollment]):
             "student_name",
             "group_id",
             "group_title",
+            "branch_id",
+            "branch_name",
             "status",
             "discount",
             "discount_note",
@@ -129,3 +141,4 @@ class EnrollmentFilterSerializer(serializers.Serializer[dict[str, Any]]):
     group_id = serializers.UUIDField(required=False)
     student_id = serializers.UUIDField(required=False)
     status = serializers.ChoiceField(choices=EnrollmentStatus.choices, required=False)
+    branch_id = serializers.UUIDField(required=False)

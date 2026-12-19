@@ -33,6 +33,7 @@ class LessonCreateSerializer(serializers.Serializer[dict[str, Any]]):
 class LessonFilterSerializer(serializers.Serializer[dict[str, Any]]):
     group_id = serializers.UUIDField(required=False)
     lesson_date = serializers.DateField(required=False)
+    branch_id = serializers.UUIDField(required=False)
 
 
 class AttendanceReadSerializer(serializers.ModelSerializer[Attendance]):

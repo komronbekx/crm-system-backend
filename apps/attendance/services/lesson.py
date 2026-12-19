@@ -8,6 +8,7 @@ from apps.academics.repositories import GroupRepository
 from apps.attendance.models import Lesson
 from apps.attendance.repositories import LessonRepository
 from apps.attendance.services.common import require_center_id
+from apps.branches.helpers import resolve_effective_branch_id
 from apps.users.models import CustomUser, UserRole
 
 
@@ -26,14 +27,20 @@ class LessonService:
         actor: CustomUser,
         group_id: UUID | None = None,
         lesson_date: date | None = None,
+        branch_id: UUID | None = None,
     ) -> QuerySet[Lesson]:
         center_id = require_center_id(actor)
         teacher_id = actor.id if actor.role == UserRole.TEACHER else None
+        effective_branch_id = resolve_effective_branch_id(
+            actor=actor,
+            requested_branch_id=branch_id,
+        )
         return self._lesson_repository.list_by_center(
             center_id=center_id,
             teacher_id=teacher_id,
             group_id=group_id,
             lesson_date=lesson_date,
+            branch_id=effective_branch_id,
         )
 
     def create_lesson(

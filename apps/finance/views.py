@@ -57,10 +57,13 @@ class ChargeListCreateView(GenericAPIView[Charge]):
             actor=actor,
             enrollment_id=filters.get("enrollment_id"),
             for_month=filters.get("for_month"),
+            branch_id=filters.get("branch_id"),
         )
         page = self.paginate_queryset(queryset)
         if page is not None:
-            return self.get_paginated_response(ChargeReadSerializer(page, many=True).data)
+            return self.get_paginated_response(
+                ChargeReadSerializer(page, many=True).data,
+            )
         return Response(ChargeReadSerializer(queryset, many=True).data)
 
     @charge_create_schema
@@ -77,7 +80,10 @@ class ChargeListCreateView(GenericAPIView[Charge]):
             amount=data["amount"],
             description=data["description"],
         )
-        return Response(ChargeReadSerializer(charge).data, status=status.HTTP_201_CREATED)
+        return Response(
+            ChargeReadSerializer(charge).data,
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class PaymentListCreateView(GenericAPIView[Payment]):
@@ -99,10 +105,13 @@ class PaymentListCreateView(GenericAPIView[Payment]):
             enrollment_id=filters.get("enrollment_id"),
             status=PaymentStatus(raw_status) if raw_status is not None else None,
             payment_type=PaymentType(raw_type) if raw_type is not None else None,
+            branch_id=filters.get("branch_id"),
         )
         page = self.paginate_queryset(queryset)
         if page is not None:
-            return self.get_paginated_response(PaymentReadSerializer(page, many=True).data)
+            return self.get_paginated_response(
+                PaymentReadSerializer(page, many=True).data,
+            )
         return Response(PaymentReadSerializer(queryset, many=True).data)
 
     @payment_create_schema
@@ -131,7 +140,10 @@ class PaymentCancelView(APIView):
     @payment_cancel_schema
     def post(self, request: Request, payment_id: UUID) -> Response:
         actor = _get_actor(request)
-        payment = get_payment_service().cancel_payment(actor=actor, payment_id=payment_id)
+        payment = get_payment_service().cancel_payment(
+            actor=actor,
+            payment_id=payment_id,
+        )
         return Response(PaymentReadSerializer(payment).data, status=status.HTTP_200_OK)
 
 
@@ -150,8 +162,11 @@ class DebtorListView(GenericAPIView[Enrollment]):
             actor=actor,
             group_id=filters.get("group_id"),
             search=filters.get("search"),
+            branch_id=filters.get("branch_id"),
         )
         page = self.paginate_queryset(queryset)
         if page is not None:
-            return self.get_paginated_response(DebtorReadSerializer(page, many=True).data)
+            return self.get_paginated_response(
+                DebtorReadSerializer(page, many=True).data,
+            )
         return Response(DebtorReadSerializer(queryset, many=True).data)
