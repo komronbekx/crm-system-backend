@@ -14,11 +14,18 @@ class StudentRepository(BaseRepository):
         *,
         center_id: UUID,
         search: str | None = None,
+        branch_id: UUID | None = None,
     ) -> QuerySet[Student]:
-        qs = Student.objects.filter(center_id=center_id).order_by("-created_at")
+        qs = (
+            Student.objects.filter(center_id=center_id)
+            .select_related("branch")
+            .order_by("-created_at")
+        )
+        if branch_id is not None:
+            qs = qs.filter(branch_id=branch_id)
         if search:
             qs = qs.filter(
-                Q(full_name__icontains=search) | Q(phone_number__icontains=search)
+                Q(full_name__icontains=search) | Q(phone_number__icontains=search),
             )
         return qs
 
@@ -27,8 +34,14 @@ class StudentRepository(BaseRepository):
         *,
         student_id: UUID,
         center_id: UUID,
+        branch_id: UUID | None = None,
     ) -> Student | None:
-        return Student.objects.filter(id=student_id, center_id=center_id).first()
+        qs = Student.objects.filter(id=student_id, center_id=center_id).select_related(
+            "branch",
+        )
+        if branch_id is not None:
+            qs = qs.filter(branch_id=branch_id)
+        return qs.first()
 
     def create_student(
         self,
@@ -36,12 +49,15 @@ class StudentRepository(BaseRepository):
         center_id: UUID,
         full_name: str,
         phone_number: str,
+        branch_id: UUID | None = None,
     ) -> Student:
-        return Student.objects.create(
+        student = Student.objects.create(
             center_id=center_id,
             full_name=full_name,
             phone_number=phone_number,
+            branch_id=branch_id,
         )
+        return Student.objects.select_related("branch").get(id=student.id)
 
     def update_student(
         self,
@@ -49,10 +65,13 @@ class StudentRepository(BaseRepository):
         student: Student,
         full_name: str | None = None,
         phone_number: str | None = None,
+        branch_id: UUID | None = None,
     ) -> Student:
         if full_name is not None:
             student.full_name = full_name
         if phone_number is not None:
             student.phone_number = phone_number
+        if branch_id is not None:
+            student.branch_id = branch_id
         student.save()
-        return student
+        return Student.objects.select_related("branch").get(id=student.id)

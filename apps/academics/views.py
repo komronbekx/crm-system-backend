@@ -34,16 +34,19 @@ from apps.academics.schemas import (
     student_update_schema,
 )
 from apps.academics.serializers import (
+    CourseFilterSerializer,
     CourseReadSerializer,
     CourseWriteSerializer,
     EnrollmentCreateSerializer,
     EnrollmentFilterSerializer,
     EnrollmentReadSerializer,
     EnrollmentUpdateSerializer,
+    GroupFilterSerializer,
     GroupReadSerializer,
     GroupWriteSerializer,
+    StudentFilterSerializer,
     StudentReadSerializer,
-    StudentWriteSerializer, GroupFilterSerializer,
+    StudentWriteSerializer,
 )
 from apps.users.models import CustomUser
 
@@ -61,7 +64,14 @@ class CourseListCreateView(GenericAPIView[Course]):
     @course_list_schema
     def get(self, request: Request) -> Response:
         actor = _get_actor(request)
-        queryset = get_course_service().list_courses(actor=actor)
+        filter_serializer = CourseFilterSerializer(data=request.query_params)
+        filter_serializer.is_valid(raise_exception=True)
+        branch_id = filter_serializer.validated_data.get("branch_id")
+
+        queryset = get_course_service().list_courses(
+            actor=actor,
+            branch_id=branch_id,
+        )
         page = self.paginate_queryset(queryset)
         if page is not None:
             return self.get_paginated_response(
@@ -81,6 +91,7 @@ class CourseListCreateView(GenericAPIView[Course]):
             title=data["title"],
             description=data["description"],
             price=data["price"],
+            branch_id=data.get("branch_id"),
         )
         return Response(
             CourseReadSerializer(course).data,
@@ -110,6 +121,7 @@ class CourseDetailView(APIView):
             title=data.get("title"),
             description=data.get("description"),
             price=data.get("price"),
+            branch_id=data.get("branch_id"),
         )
         return Response(CourseReadSerializer(course).data)
 
@@ -190,8 +202,15 @@ class StudentListCreateView(GenericAPIView[Student]):
     @student_list_schema
     def get(self, request: Request) -> Response:
         actor = _get_actor(request)
-        search = request.query_params.get("search")
-        queryset = get_student_service().list_students(actor=actor, search=search)
+        filter_serializer = StudentFilterSerializer(data=request.query_params)
+        filter_serializer.is_valid(raise_exception=True)
+        filters = filter_serializer.validated_data
+
+        queryset = get_student_service().list_students(
+            actor=actor,
+            search=filters.get("search") or None,
+            branch_id=filters.get("branch_id"),
+        )
         page = self.paginate_queryset(queryset)
         if page is not None:
             return self.get_paginated_response(
@@ -210,6 +229,7 @@ class StudentListCreateView(GenericAPIView[Student]):
             actor=actor,
             full_name=data["full_name"],
             phone_number=data["phone_number"],
+            branch_id=data.get("branch_id"),
         )
         return Response(
             StudentReadSerializer(student).data,
@@ -238,6 +258,7 @@ class StudentDetailView(APIView):
             student_id=student_id,
             full_name=data.get("full_name"),
             phone_number=data.get("phone_number"),
+            branch_id=data.get("branch_id"),
         )
         return Response(StudentReadSerializer(student).data)
 

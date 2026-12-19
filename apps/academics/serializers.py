@@ -8,9 +8,25 @@ from apps.users.serializers import PHONE_VALIDATOR
 
 
 class CourseReadSerializer(serializers.ModelSerializer[Course]):
+    branch_name = serializers.CharField(
+        source="branch.name",
+        read_only=True,
+        allow_null=True,
+        default=None,
+    )
+
     class Meta:
         model = Course
-        fields = ("id", "title", "description", "price", "center_id", "created_at")
+        fields = (
+            "id",
+            "title",
+            "description",
+            "price",
+            "branch_id",
+            "branch_name",
+            "center_id",
+            "created_at",
+        )
         read_only_fields = fields
 
 
@@ -22,6 +38,11 @@ class CourseWriteSerializer(serializers.Serializer[dict[str, Any]]):
         decimal_places=2,
         min_value=Decimal("0.00"),
     )
+    branch_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+
+
+class CourseFilterSerializer(serializers.Serializer[dict[str, Any]]):
+    branch_id = serializers.UUIDField(required=False)
 
 
 class GroupReadSerializer(serializers.ModelSerializer[Group]):
@@ -63,21 +84,46 @@ class GroupFilterSerializer(serializers.Serializer[dict[str, Any]]):
 
 
 class StudentReadSerializer(serializers.ModelSerializer[Student]):
+    branch_name = serializers.CharField(
+        source="branch.name",
+        read_only=True,
+        allow_null=True,
+        default=None,
+    )
+
     class Meta:
         model = Student
-        fields = ("id", "full_name", "phone_number", "center_id", "created_at")
+        fields = (
+            "id",
+            "full_name",
+            "phone_number",
+            "branch_id",
+            "branch_name",
+            "center_id",
+            "created_at",
+        )
         read_only_fields = fields
 
 
 class StudentWriteSerializer(serializers.Serializer[dict[str, Any]]):
     full_name = serializers.CharField(max_length=255)
     phone_number = serializers.CharField(max_length=13, validators=[PHONE_VALIDATOR])
+    branch_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+
+
+class StudentFilterSerializer(serializers.Serializer[dict[str, Any]]):
+    search = serializers.CharField(required=False, allow_blank=True)
+    branch_id = serializers.UUIDField(required=False)
 
 
 class EnrollmentReadSerializer(serializers.ModelSerializer[Enrollment]):
     student_name = serializers.CharField(source="student.full_name", read_only=True)
     group_title = serializers.CharField(source="group.title", read_only=True)
-    branch_id = serializers.UUIDField(source="group.branch_id", read_only=True, allow_null=True)
+    branch_id = serializers.UUIDField(
+        source="group.branch_id",
+        read_only=True,
+        allow_null=True,
+    )
     branch_name = serializers.CharField(
         source="group.branch.name",
         read_only=True,

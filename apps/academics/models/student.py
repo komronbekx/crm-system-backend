@@ -14,6 +14,13 @@ class Student(models.Model):
         on_delete=models.CASCADE,
         related_name="students",
     )
+    branch = models.ForeignKey(
+        "branches.Branch",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="students",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
