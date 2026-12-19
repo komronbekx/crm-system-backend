@@ -18,6 +18,13 @@ class CustomUser(AbstractBaseUser, PermissionsMixin, BaseModel):
     phone_number = models.CharField(max_length=13, unique=True, validators=[phone_validator])
     role = models.CharField(max_length=11, choices=UserRole.choices, blank=True, null=True)
     center = models.ForeignKey(Center, on_delete=models.PROTECT, blank=True, null=True)
+    branch = models.ForeignKey(
+        "branches.Branch",
+        on_delete=models.PROTECT,
+        related_name="staff",
+        blank=True,
+        null=True,
+    )
     is_staff = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
 

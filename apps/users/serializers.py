@@ -19,9 +19,25 @@ CREATABLE_STAFF_ROLES: list[tuple[str, str]] = [
 
 
 class UserReadSerializer(serializers.ModelSerializer[CustomUser]):
+    branch_name = serializers.CharField(
+        source="branch.name",
+        read_only=True,
+        allow_null=True,
+        default=None,
+    )
+
     class Meta:
         model = CustomUser
-        fields = ("id", "full_name", "phone_number", "role", "center_id", "created_at")
+        fields = (
+            "id",
+            "full_name",
+            "phone_number",
+            "role",
+            "center_id",
+            "branch_id",
+            "branch_name",
+            "created_at",
+        )
         read_only_fields = fields
 
 
@@ -30,6 +46,7 @@ class StaffCreateSerializer(serializers.Serializer[dict[str, Any]]):
     phone_number = serializers.CharField(max_length=13, validators=[PHONE_VALIDATOR])
     password = serializers.CharField(write_only=True, min_length=8)
     role = serializers.ChoiceField(choices=CREATABLE_STAFF_ROLES)
+    branch_id = serializers.UUIDField(required=False, allow_null=True, default=None)
 
     def validate_password(self, value: str) -> str:
         validate_password(value)

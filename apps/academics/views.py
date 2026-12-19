@@ -64,7 +64,9 @@ class CourseListCreateView(GenericAPIView[Course]):
         queryset = get_course_service().list_courses(actor=actor)
         page = self.paginate_queryset(queryset)
         if page is not None:
-            return self.get_paginated_response(CourseReadSerializer(page, many=True).data)
+            return self.get_paginated_response(
+                CourseReadSerializer(page, many=True).data,
+            )
         return Response(CourseReadSerializer(queryset, many=True).data)
 
     @course_create_schema
@@ -122,7 +124,9 @@ class GroupListCreateView(GenericAPIView[Group]):
         queryset = get_group_service().list_groups(actor=actor)
         page = self.paginate_queryset(queryset)
         if page is not None:
-            return self.get_paginated_response(GroupReadSerializer(page, many=True).data)
+            return self.get_paginated_response(
+                GroupReadSerializer(page, many=True).data,
+            )
         return Response(GroupReadSerializer(queryset, many=True).data)
 
     @group_create_schema
@@ -137,6 +141,7 @@ class GroupListCreateView(GenericAPIView[Group]):
             title=data["title"],
             course_id=data["course_id"],
             teacher_id=data["teacher_id"],
+            branch_id=data.get("branch_id"),
         )
         return Response(
             GroupReadSerializer(group).data,
@@ -166,6 +171,7 @@ class GroupDetailView(APIView):
             title=data.get("title"),
             course_id=data.get("course_id"),
             teacher_id=data.get("teacher_id"),
+            branch_id=data.get("branch_id"),
         )
         return Response(GroupReadSerializer(group).data)
 
@@ -181,7 +187,9 @@ class StudentListCreateView(GenericAPIView[Student]):
         queryset = get_student_service().list_students(actor=actor, search=search)
         page = self.paginate_queryset(queryset)
         if page is not None:
-            return self.get_paginated_response(StudentReadSerializer(page, many=True).data)
+            return self.get_paginated_response(
+                StudentReadSerializer(page, many=True).data,
+            )
         return Response(StudentReadSerializer(queryset, many=True).data)
 
     @student_create_schema
@@ -248,7 +256,7 @@ class EnrollmentListCreateView(GenericAPIView[Enrollment]):
         page = self.paginate_queryset(queryset)
         if page is not None:
             return self.get_paginated_response(
-                EnrollmentReadSerializer(page, many=True).data
+                EnrollmentReadSerializer(page, many=True).data,
             )
         return Response(EnrollmentReadSerializer(queryset, many=True).data)
 

@@ -19,6 +19,13 @@ class Group(models.Model):
         on_delete=models.PROTECT,
         related_name="teaching_groups",
     )
+    branch = models.ForeignKey(
+        "branches.Branch",
+        on_delete=models.PROTECT,
+        related_name="groups",
+        null=True,
+        blank=True,
+    )
     center = models.ForeignKey(
         Center,
         on_delete=models.CASCADE,
