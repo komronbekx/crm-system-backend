@@ -28,6 +28,7 @@ class DebtorRepository(BaseRepository):
         center_id: UUID,
         group_id: UUID | None = None,
         search: str | None = None,
+        branch_id: UUID | None = None,
     ) -> QuerySet[Enrollment]:
         money_field = DecimalField(max_digits=12, decimal_places=2)
 
@@ -49,7 +50,7 @@ class DebtorRepository(BaseRepository):
 
         qs = (
             Enrollment.objects.filter(center_id=center_id)
-            .select_related("student", "group")
+            .select_related("student", "group", "group__branch")
             .annotate(
                 total_charged=Coalesce(
                     Subquery(charged_subquery, output_field=money_field),
@@ -74,6 +75,8 @@ class DebtorRepository(BaseRepository):
 
         if group_id is not None:
             qs = qs.filter(group_id=group_id)
+        if branch_id is not None:
+            qs = qs.filter(group__branch_id=branch_id)
         if search:
             qs = qs.filter(
                 Q(student__full_name__icontains=search)

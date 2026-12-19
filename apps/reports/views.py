@@ -12,6 +12,7 @@ from apps.reports.schemas import dashboard_report_schema, groups_report_schema
 from apps.reports.serializers import (
     DashboardFilterSerializer,
     DashboardReportSerializer,
+    GroupReportFilterSerializer,
     GroupReportSerializer,
 )
 from apps.users.models import CustomUser
@@ -37,6 +38,7 @@ class DashboardReportView(APIView):
             actor=actor,
             start_date=filters.get("start_date"),
             end_date=filters.get("end_date"),
+            branch_id=filters.get("branch_id"),
         )
         return Response(
             DashboardReportSerializer(asdict(data)).data,
@@ -50,7 +52,14 @@ class GroupsReportView(APIView):
     @groups_report_schema
     def get(self, request: Request) -> Response:
         actor = _get_actor(request)
-        rows = get_report_service().get_groups_report(actor=actor)
+        filter_serializer = GroupReportFilterSerializer(data=request.query_params)
+        filter_serializer.is_valid(raise_exception=True)
+        filters = filter_serializer.validated_data
+
+        rows = get_report_service().get_groups_report(
+            actor=actor,
+            branch_id=filters.get("branch_id"),
+        )
         return Response(
             GroupReportSerializer([asdict(row) for row in rows], many=True).data,
             status=status.HTTP_200_OK,

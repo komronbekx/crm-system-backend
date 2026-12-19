@@ -6,6 +6,11 @@ from rest_framework import serializers
 class DashboardFilterSerializer(serializers.Serializer[dict[str, Any]]):
     start_date = serializers.DateField(required=False)
     end_date = serializers.DateField(required=False)
+    branch_id = serializers.UUIDField(required=False)
+
+
+class GroupReportFilterSerializer(serializers.Serializer[dict[str, Any]]):
+    branch_id = serializers.UUIDField(required=False)
 
 
 class DashboardReportSerializer(serializers.Serializer[dict[str, Any]]):

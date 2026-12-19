@@ -6,6 +6,7 @@ from rest_framework.exceptions import NotFound, ValidationError
 from apps.academics.models import Group
 from apps.academics.repositories import CourseRepository, GroupRepository
 from apps.academics.services.common import require_center_id
+from apps.branches.helpers import resolve_effective_branch_id
 from apps.branches.repositories import BranchRepository
 from apps.users.models import CustomUser, UserRole
 from apps.users.repositories import UserRepository
@@ -52,13 +53,24 @@ class GroupService:
         if branch is None:
             raise ValidationError({"branch_id": "Filial ushbu markazda topilmadi."})
 
-    def list_groups(self, *, actor: CustomUser) -> QuerySet[Group]:
+    def list_groups(
+        self,
+        *,
+        actor: CustomUser,
+        branch_id: UUID | None = None,
+    ) -> QuerySet[Group]:
         center_id = require_center_id(actor)
         teacher_id = actor.id if actor.role == UserRole.TEACHER else None
+        effective_branch_id = resolve_effective_branch_id(
+            actor=actor,
+            requested_branch_id=branch_id,
+        )
         return self._group_repository.list_by_center(
             center_id=center_id,
             teacher_id=teacher_id,
+            branch_id=effective_branch_id,
         )
+
 
     def get_group(self, *, actor: CustomUser, group_id: UUID) -> Group:
         center_id = require_center_id(actor)

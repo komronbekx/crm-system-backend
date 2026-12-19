@@ -17,16 +17,23 @@ class ChargeRepository(BaseRepository):
         center_id: UUID,
         enrollment_id: UUID | None = None,
         for_month: date | None = None,
+        branch_id: UUID | None = None,
     ) -> QuerySet[Charge]:
         qs = (
             Charge.objects.filter(center_id=center_id)
-            .select_related("enrollment__student", "enrollment__group")
+            .select_related(
+                "enrollment__student",
+                "enrollment__group",
+                "enrollment__group__branch",
+            )
             .order_by("-for_month", "-created_at")
         )
         if enrollment_id is not None:
             qs = qs.filter(enrollment_id=enrollment_id)
         if for_month is not None:
             qs = qs.filter(for_month=for_month)
+        if branch_id is not None:
+            qs = qs.filter(enrollment__group__branch_id=branch_id)
         return qs
 
     def exists_for_month(
@@ -61,4 +68,5 @@ class ChargeRepository(BaseRepository):
         return Charge.objects.select_related(
             "enrollment__student",
             "enrollment__group",
+            "enrollment__group__branch",
         ).get(id=charge.id)

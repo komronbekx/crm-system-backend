@@ -6,6 +6,7 @@ from django.db.models import QuerySet
 from rest_framework.exceptions import NotFound, ValidationError
 
 from apps.academics.repositories import EnrollmentRepository
+from apps.branches.helpers import resolve_effective_branch_id
 from apps.finance.models import Payment, PaymentStatus, PaymentType
 from apps.finance.repositories import PaymentRepository
 from apps.finance.services.common import require_center_id
@@ -28,13 +29,19 @@ class PaymentService:
         enrollment_id: UUID | None = None,
         status: PaymentStatus | None = None,
         payment_type: PaymentType | None = None,
+        branch_id: UUID | None = None,
     ) -> QuerySet[Payment]:
         center_id = require_center_id(actor)
+        effective_branch_id = resolve_effective_branch_id(
+            actor=actor,
+            requested_branch_id=branch_id,
+        )
         return self._payment_repository.list_by_center(
             center_id=center_id,
             enrollment_id=enrollment_id,
             status=status,
             payment_type=payment_type,
+            branch_id=effective_branch_id,
         )
 
     def create_payment(

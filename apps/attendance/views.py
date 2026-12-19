@@ -47,10 +47,13 @@ class LessonListCreateView(GenericAPIView[Lesson]):
             actor=actor,
             group_id=filters.get("group_id"),
             lesson_date=filters.get("lesson_date"),
+            branch_id=filters.get("branch_id"),
         )
         page = self.paginate_queryset(queryset)
         if page is not None:
-            return self.get_paginated_response(LessonReadSerializer(page, many=True).data)
+            return self.get_paginated_response(
+                LessonReadSerializer(page, many=True).data,
+            )
         return Response(LessonReadSerializer(queryset, many=True).data)
 
     @lesson_create_schema
@@ -67,7 +70,10 @@ class LessonListCreateView(GenericAPIView[Lesson]):
             start_time=data["start_time"],
             end_time=data["end_time"],
         )
-        return Response(LessonReadSerializer(lesson).data, status=status.HTTP_201_CREATED)
+        return Response(
+            LessonReadSerializer(lesson).data,
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class LessonAttendanceView(APIView):

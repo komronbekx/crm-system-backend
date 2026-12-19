@@ -12,17 +12,18 @@ class EnrollmentRepository(BaseRepository):
     model = Enrollment
 
     def list_by_center(
-            self,
-            *,
-            center_id: UUID,
-            teacher_id: UUID | None = None,
-            group_id: UUID | None = None,
-            student_id: UUID | None = None,
-            status: EnrollmentStatus | None = None,
+        self,
+        *,
+        center_id: UUID,
+        teacher_id: UUID | None = None,
+        group_id: UUID | None = None,
+        student_id: UUID | None = None,
+        status: EnrollmentStatus | None = None,
+        branch_id: UUID | None = None,
     ) -> QuerySet[Enrollment]:
         qs = (
             Enrollment.objects.filter(center_id=center_id)
-            .select_related("student", "group", "group__course")
+            .select_related("student", "group", "group__course", "group__branch")
             .order_by("-created_at")
         )
         if teacher_id is not None:
@@ -33,29 +34,31 @@ class EnrollmentRepository(BaseRepository):
             qs = qs.filter(student_id=student_id)
         if status is not None:
             qs = qs.filter(status=status)
+        if branch_id is not None:
+            qs = qs.filter(group__branch_id=branch_id)
         return qs
 
     def get_by_id_in_center(
-            self,
-            *,
-            enrollment_id: UUID,
-            center_id: UUID,
-            teacher_id: UUID | None = None,
+        self,
+        *,
+        enrollment_id: UUID,
+        center_id: UUID,
+        teacher_id: UUID | None = None,
     ) -> Enrollment | None:
         qs = Enrollment.objects.filter(
             id=enrollment_id,
             center_id=center_id,
-        ).select_related("student", "group", "group__course")
+        ).select_related("student", "group", "group__course", "group__branch")
         if teacher_id is not None:
             qs = qs.filter(group__teacher_id=teacher_id)
         return qs.first()
 
     def exists_by_student_and_group(
-            self,
-            *,
-            student_id: UUID,
-            group_id: UUID,
-            center_id: UUID,
+        self,
+        *,
+        student_id: UUID,
+        group_id: UUID,
+        center_id: UUID,
     ) -> bool:
         return Enrollment.objects.filter(
             student_id=student_id,
@@ -64,16 +67,16 @@ class EnrollmentRepository(BaseRepository):
         ).exists()
 
     def create_enrollment(
-            self,
-            *,
-            center_id: UUID,
-            student_id: UUID,
-            group_id: UUID,
-            status: EnrollmentStatus,
-            discount: Decimal,
-            discount_note: str,
-            start_date: date,
-            end_date: date | None,
+        self,
+        *,
+        center_id: UUID,
+        student_id: UUID,
+        group_id: UUID,
+        status: EnrollmentStatus,
+        discount: Decimal,
+        discount_note: str,
+        start_date: date,
+        end_date: date | None,
     ) -> Enrollment:
         enrollment = Enrollment.objects.create(
             center_id=center_id,
@@ -89,18 +92,19 @@ class EnrollmentRepository(BaseRepository):
             "student",
             "group",
             "group__course",
+            "group__branch",
         ).get(id=enrollment.id)
 
     def update_enrollment(
-            self,
-            *,
-            enrollment: Enrollment,
-            status: EnrollmentStatus | None = None,
-            discount: Decimal | None = None,
-            discount_note: str | None = None,
-            start_date: date | None = None,
-            end_date: date | None = None,
-            clear_end_date: bool = False,
+        self,
+        *,
+        enrollment: Enrollment,
+        status: EnrollmentStatus | None = None,
+        discount: Decimal | None = None,
+        discount_note: str | None = None,
+        start_date: date | None = None,
+        end_date: date | None = None,
+        clear_end_date: bool = False,
     ) -> Enrollment:
         if status is not None:
             enrollment.status = status
@@ -119,18 +123,19 @@ class EnrollmentRepository(BaseRepository):
             "student",
             "group",
             "group__course",
+            "group__branch",
         ).get(id=enrollment.id)
 
     def get_active_student_ids_in_group(
-            self,
-            *,
-            group_id: UUID,
-            center_id: UUID,
+        self,
+        *,
+        group_id: UUID,
+        center_id: UUID,
     ) -> set[UUID]:
         return set(
             Enrollment.objects.filter(
                 group_id=group_id,
                 center_id=center_id,
                 status=EnrollmentStatus.ACTIVE,
-            ).values_list("student_id", flat=True)
+            ).values_list("student_id", flat=True),
         )

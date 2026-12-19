@@ -18,10 +18,15 @@ class PaymentRepository(BaseRepository):
         enrollment_id: UUID | None = None,
         status: PaymentStatus | None = None,
         payment_type: PaymentType | None = None,
+        branch_id: UUID | None = None,
     ) -> QuerySet[Payment]:
         qs = (
             Payment.objects.filter(center_id=center_id)
-            .select_related("enrollment__student", "enrollment__group")
+            .select_related(
+                "enrollment__student",
+                "enrollment__group",
+                "enrollment__group__branch",
+            )
             .order_by("-payment_date", "-created_at")
         )
         if enrollment_id is not None:
@@ -30,6 +35,8 @@ class PaymentRepository(BaseRepository):
             qs = qs.filter(status=status)
         if payment_type is not None:
             qs = qs.filter(payment_type=payment_type)
+        if branch_id is not None:
+            qs = qs.filter(enrollment__group__branch_id=branch_id)
         return qs
 
     def get_by_id_in_center(
@@ -40,7 +47,11 @@ class PaymentRepository(BaseRepository):
     ) -> Payment | None:
         return (
             Payment.objects.filter(id=payment_id, center_id=center_id)
-            .select_related("enrollment__student", "enrollment__group")
+            .select_related(
+                "enrollment__student",
+                "enrollment__group",
+                "enrollment__group__branch",
+            )
             .first()
         )
 
@@ -64,6 +75,7 @@ class PaymentRepository(BaseRepository):
         return Payment.objects.select_related(
             "enrollment__student",
             "enrollment__group",
+            "enrollment__group__branch",
         ).get(id=payment.id)
 
     def cancel_payment(self, *, payment: Payment) -> Payment:

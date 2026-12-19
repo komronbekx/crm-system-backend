@@ -14,6 +14,7 @@ class GroupRepository(BaseRepository):
         *,
         center_id: UUID,
         teacher_id: UUID | None = None,
+        branch_id: UUID | None = None,
     ) -> QuerySet[Group]:
         qs = (
             Group.objects.filter(center_id=center_id)
@@ -22,6 +23,8 @@ class GroupRepository(BaseRepository):
         )
         if teacher_id is not None:
             qs = qs.filter(teacher_id=teacher_id)
+        if branch_id is not None:
+            qs = qs.filter(branch_id=branch_id)
         return qs
 
     def get_by_id_in_center(
@@ -57,7 +60,7 @@ class GroupRepository(BaseRepository):
             branch_id=branch_id,
         )
         return Group.objects.select_related("course", "teacher", "branch").get(
-            id=group.id
+            id=group.id,
         )
 
     def update_group(
@@ -79,5 +82,5 @@ class GroupRepository(BaseRepository):
             group.branch_id = branch_id
         group.save()
         return Group.objects.select_related("course", "teacher", "branch").get(
-            id=group.id
+            id=group.id,
         )

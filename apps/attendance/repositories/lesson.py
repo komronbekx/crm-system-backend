@@ -17,10 +17,11 @@ class LessonRepository(BaseRepository):
         teacher_id: UUID | None = None,
         group_id: UUID | None = None,
         lesson_date: date | None = None,
+        branch_id: UUID | None = None,
     ) -> QuerySet[Lesson]:
         qs = (
             Lesson.objects.filter(center_id=center_id)
-            .select_related("group", "group__course")
+            .select_related("group", "group__course", "group__branch")
             .order_by("-lesson_date", "-start_time")
         )
         if teacher_id is not None:
@@ -29,6 +30,8 @@ class LessonRepository(BaseRepository):
             qs = qs.filter(group_id=group_id)
         if lesson_date is not None:
             qs = qs.filter(lesson_date=lesson_date)
+        if branch_id is not None:
+            qs = qs.filter(group__branch_id=branch_id)
         return qs
 
     def get_by_id_in_center(
@@ -39,7 +42,8 @@ class LessonRepository(BaseRepository):
         teacher_id: UUID | None = None,
     ) -> Lesson | None:
         qs = Lesson.objects.filter(id=lesson_id, center_id=center_id).select_related(
-            "group"
+            "group",
+            "group__branch",
         )
         if teacher_id is not None:
             qs = qs.filter(group__teacher_id=teacher_id)
@@ -61,4 +65,8 @@ class LessonRepository(BaseRepository):
             start_time=start_time,
             end_time=end_time,
         )
-        return Lesson.objects.select_related("group", "group__course").get(id=lesson.id)
+        return Lesson.objects.select_related(
+            "group",
+            "group__course",
+            "group__branch",
+        ).get(id=lesson.id)

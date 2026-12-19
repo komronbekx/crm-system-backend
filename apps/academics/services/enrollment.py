@@ -12,6 +12,7 @@ from apps.academics.repositories import (
     StudentRepository,
 )
 from apps.academics.services.common import require_center_id
+from apps.branches.helpers import resolve_effective_branch_id
 from apps.users.models import CustomUser, UserRole
 
 
@@ -47,15 +48,21 @@ class EnrollmentService:
         group_id: UUID | None = None,
         student_id: UUID | None = None,
         status: EnrollmentStatus | None = None,
+        branch_id: UUID | None = None,
     ) -> QuerySet[Enrollment]:
         center_id = require_center_id(actor)
         teacher_id = actor.id if actor.role == UserRole.TEACHER else None
+        effective_branch_id = resolve_effective_branch_id(
+            actor=actor,
+            requested_branch_id=branch_id,
+        )
         return self._enrollment_repository.list_by_center(
             center_id=center_id,
             teacher_id=teacher_id,
             group_id=group_id,
             student_id=student_id,
             status=status,
+            branch_id=effective_branch_id,
         )
 
     def get_enrollment(self, *, actor: CustomUser, enrollment_id: UUID) -> Enrollment:

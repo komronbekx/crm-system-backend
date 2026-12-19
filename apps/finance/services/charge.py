@@ -6,6 +6,7 @@ from django.db.models import QuerySet
 from rest_framework.exceptions import ValidationError
 
 from apps.academics.repositories import EnrollmentRepository
+from apps.branches.helpers import resolve_effective_branch_id
 from apps.finance.models import Charge
 from apps.finance.repositories import ChargeRepository
 from apps.finance.services.common import require_center_id
@@ -27,13 +28,19 @@ class ChargeService:
         actor: CustomUser,
         enrollment_id: UUID | None = None,
         for_month: date | None = None,
+        branch_id: UUID | None = None,
     ) -> QuerySet[Charge]:
         center_id = require_center_id(actor)
+        effective_branch_id = resolve_effective_branch_id(
+            actor=actor,
+            requested_branch_id=branch_id,
+        )
         normalized_month = for_month.replace(day=1) if for_month is not None else None
         return self._charge_repository.list_by_center(
             center_id=center_id,
             enrollment_id=enrollment_id,
             for_month=normalized_month,
+            branch_id=effective_branch_id,
         )
 
     def create_charge(

@@ -50,6 +50,7 @@ class ChargeCreateSerializer(serializers.Serializer[dict[str, Any]]):
 class ChargeFilterSerializer(serializers.Serializer[dict[str, Any]]):
     enrollment_id = serializers.UUIDField(required=False)
     for_month = serializers.DateField(required=False)
+    branch_id = serializers.UUIDField(required=False)
 
 
 class PaymentReadSerializer(serializers.ModelSerializer[Payment]):
@@ -94,6 +95,7 @@ class PaymentFilterSerializer(serializers.Serializer[dict[str, Any]]):
     enrollment_id = serializers.UUIDField(required=False)
     status = serializers.ChoiceField(choices=PaymentStatus.choices, required=False)
     payment_type = serializers.ChoiceField(choices=PaymentType.choices, required=False)
+    branch_id = serializers.UUIDField(required=False)
 
 
 class DebtorReadSerializer(serializers.ModelSerializer[Enrollment]):
@@ -138,3 +140,4 @@ class DebtorReadSerializer(serializers.ModelSerializer[Enrollment]):
 class DebtorFilterSerializer(serializers.Serializer[dict[str, Any]]):
     group_id = serializers.UUIDField(required=False)
     search = serializers.CharField(required=False, allow_blank=False)
+    branch_id = serializers.UUIDField(required=False)
