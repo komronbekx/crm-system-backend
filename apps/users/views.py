@@ -18,7 +18,11 @@ from apps.users.schemas import (
     staff_create_schema,
     staff_list_schema,
 )
-from apps.users.serializers import StaffCreateSerializer, UserReadSerializer
+from apps.users.serializers import (
+    StaffCreateSerializer,
+    UserReadSerializer,
+    StaffFilterSerializer,
+)
 
 
 class LoginView(TokenObtainPairView):
@@ -59,8 +63,15 @@ class StaffListCreateView(GenericAPIView[CustomUser]):
         if not isinstance(request.user, CustomUser):
             raise PermissionDenied("Autentifikatsiya talab qilinadi.")
 
+        filter_serializer = StaffFilterSerializer(data=request.query_params)
+        filter_serializer.is_valid(raise_exception=True)
+        branch_id = filter_serializer.validated_data.get("branch_id")
+
         service = get_user_service()
-        queryset = service.list_center_staff(actor=request.user)
+        queryset = service.list_center_staff(
+            actor=request.user,
+            branch_id=branch_id,
+        )
 
         page = self.paginate_queryset(queryset)
         if page is not None:
@@ -86,6 +97,7 @@ class StaffListCreateView(GenericAPIView[CustomUser]):
             phone_number=str(data["phone_number"]),
             password=str(data["password"]),
             role=UserRole(data["role"]),
+            branch_id=data.get("branch_id"),
         )
         output_serializer = UserReadSerializer(staff)
         return Response(output_serializer.data, status=status.HTTP_201_CREATED)

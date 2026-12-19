@@ -51,3 +51,7 @@ class StaffCreateSerializer(serializers.Serializer[dict[str, Any]]):
     def validate_password(self, value: str) -> str:
         validate_password(value)
         return value
+
+
+class StaffFilterSerializer(serializers.Serializer[dict[str, Any]]):
+    branch_id = serializers.UUIDField(required=False)
