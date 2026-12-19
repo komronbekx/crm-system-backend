@@ -34,4 +34,5 @@ class BranchUpdateSerializer(serializers.Serializer[dict[str, Any]]):
 
 
 class BranchFilterSerializer(serializers.Serializer[dict[str, Any]]):
-    is_active = serializers.BooleanField(required=False)
+    is_active = serializers.BooleanField(required=False, allow_null=True, default=None)
+
