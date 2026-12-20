@@ -49,6 +49,9 @@ from apps.academics.serializers import (
     StudentWriteSerializer,
 )
 from apps.users.models import CustomUser
+from drf_spectacular.utils import extend_schema
+from apps.academics.services.student_profile import get_student_profile
+from apps.academics.student_profile_serializers import StudentProfileSerializer
 
 
 def _get_actor(request: Request) -> CustomUser:
@@ -345,3 +348,17 @@ class EnrollmentDetailView(APIView):
             clear_end_date=clear_end_date,
         )
         return Response(EnrollmentReadSerializer(enrollment).data)
+
+
+class StudentProfileView(APIView):
+    permission_classes = (IsDirectorOrAdminOrReadOnly,)
+
+    @extend_schema(
+        tags=["Academics"],
+        summary="O'quvchining to'liq profili",
+        responses={200: StudentProfileSerializer},
+    )
+    def get(self, request: Request, student_id: UUID) -> Response:
+        actor = _get_actor(request)
+        profile = get_student_profile(actor=actor, student_id=student_id)
+        return Response(StudentProfileSerializer(profile).data)
