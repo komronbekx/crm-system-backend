@@ -4,6 +4,7 @@ from uuid import UUID
 
 from django.db.models import Count, Q, Sum
 from django.db.models.functions import Coalesce
+from django.utils import timezone
 from rest_framework.exceptions import NotFound
 
 from apps.academics.models import Enrollment, Group
@@ -81,19 +82,30 @@ def get_group_detail(*, actor: CustomUser, group_id: UUID) -> dict[str, Any]:
             }
         )
 
+    today = timezone.localdate()
+    held_lessons_qs = Lesson.objects.filter(
+        center_id=center_id,
+        group_id=group.id,
+        lesson_date__lte=today,
+    )
+    held_lesson_count = held_lessons_qs.count()
+
     lessons = list(
-        Lesson.objects.filter(center_id=center_id, group_id=group.id)
-        .annotate(
+        held_lessons_qs.annotate(
             present_count=Count(
                 "attendances",
                 filter=Q(attendances__status=AttendanceStatus.PRESENT),
             ),
             absent_count=Count(
                 "attendances",
-                filter=~Q(attendances__status=AttendanceStatus.PRESENT),
+                filter=Q(
+                    attendances__status__in=[
+                        AttendanceStatus.ABSENT_EXCUSED,
+                        AttendanceStatus.ABSENT_UNEXCUSED,
+                    ]
+                ),
             ),
-        )
-        .order_by("-lesson_date", "-start_time")[:30]
+        ).order_by("-lesson_date", "-start_time")[:30]
     )
 
     att_stats = Attendance.objects.filter(
@@ -115,7 +127,7 @@ def get_group_detail(*, actor: CustomUser, group_id: UUID) -> dict[str, Any]:
             "student_count": len(enrollments),
             "active_count": sum(1 for e in enrollments if e.status == "active"),
             "total_debt": total_debt,
-            "lesson_count": len(lessons),
+            "lesson_count": held_lesson_count,
             "attendance_rate": attendance_rate,
         },
         "students": students_data,
