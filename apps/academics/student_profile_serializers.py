@@ -102,7 +102,13 @@ class ProfileAttendanceSerializer(serializers.Serializer[dict[str, Any]]):
 
 
 class StudentProfileSerializer(serializers.Serializer[dict[str, Any]]):
+    has_account = serializers.BooleanField(read_only=True, default=False)
     student = StudentReadSerializer()
     enrollments = ProfileEnrollmentSerializer(many=True)
     finance = ProfileFinanceSerializer()
     attendance = ProfileAttendanceSerializer()
+
+
+class StudentAccountCreateSerializer(serializers.Serializer[dict[str, Any]]):
+    password = serializers.CharField(min_length=6, max_length=128, write_only=True)
+

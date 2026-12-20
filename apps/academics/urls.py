@@ -8,7 +8,10 @@ from apps.academics.views import (
     GroupDetailView,
     GroupListCreateView,
     StudentDetailView,
-    StudentListCreateView, StudentProfileView,
+    StudentListCreateView,
+    StudentProfileView,
+    StudentMyProfileView,
+    StudentAccountCreateView,
 )
 
 urlpatterns = [
@@ -40,6 +43,16 @@ urlpatterns = [
         "students/<uuid:student_id>/profile/",
         StudentProfileView.as_view(),
         name="student-profile",
+    ),
+    path(
+        "students/me/profile/",
+        StudentMyProfileView.as_view(),
+        name="student-my-profile",
+    ),
+    path(
+        "students/<uuid:student_id>/account/",
+        StudentAccountCreateView.as_view(),
+        name="student-account-create",
     ),
 
 ]
