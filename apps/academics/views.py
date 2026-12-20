@@ -6,6 +6,8 @@ from rest_framework.generics import GenericAPIView
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from apps.academics.group_detail_serializers import GroupDetailSerializer
+from apps.academics.services.group_detail import get_group_detail
 
 from apps.academics.containers import (
     get_course_service,
@@ -419,3 +421,17 @@ class StudentMyProfileView(APIView):
             raise PermissionDenied("O'quvchi profili biriktirilmagan.")
         profile = get_student_profile(actor=actor, student_id=student.id)
         return Response(StudentProfileSerializer(profile).data)
+
+
+class GroupDetailInfoView(APIView):
+    permission_classes = (IsDirectorOrAdminOrReadOnly,)
+
+    @extend_schema(
+        tags=["Academics"],
+        summary="Guruhning ichki sahifa ma'lumotlari",
+        responses={200: GroupDetailSerializer},
+    )
+    def get(self, request: Request, group_id: UUID) -> Response:
+        actor = _get_actor(request)
+        data = get_group_detail(actor=actor, group_id=group_id)
+        return Response(GroupDetailSerializer(data).data)
