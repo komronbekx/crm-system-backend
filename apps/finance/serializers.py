@@ -141,3 +141,16 @@ class DebtorFilterSerializer(serializers.Serializer[dict[str, Any]]):
     group_id = serializers.UUIDField(required=False)
     search = serializers.CharField(required=False, allow_blank=False)
     branch_id = serializers.UUIDField(required=False)
+
+
+class BulkChargeCreateSerializer(serializers.Serializer[dict[str, Any]]):
+    for_month = serializers.DateField()
+    description = serializers.CharField(required=False, allow_blank=True, default="")
+    group_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+    branch_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+
+
+class BulkChargeResultSerializer(serializers.Serializer[dict[str, Any]]):
+    for_month = serializers.DateField()
+    created_count = serializers.IntegerField()
+    skipped_count = serializers.IntegerField()

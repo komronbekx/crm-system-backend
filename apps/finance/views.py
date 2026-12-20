@@ -34,6 +34,13 @@ from apps.finance.serializers import (
     PaymentReadSerializer,
 )
 from apps.users.models import CustomUser
+from drf_spectacular.utils import extend_schema
+
+from apps.finance.serializers import (
+    BulkChargeCreateSerializer,
+    BulkChargeResultSerializer,
+)
+from apps.finance.services.bulk_charges import bulk_create_charges
 
 
 def _get_actor(request: Request) -> CustomUser:
@@ -170,3 +177,31 @@ class DebtorListView(GenericAPIView[Enrollment]):
                 DebtorReadSerializer(page, many=True).data,
             )
         return Response(DebtorReadSerializer(queryset, many=True).data)
+
+
+class ChargeBulkCreateView(APIView):
+    permission_classes = (IsFinanceStaff,)
+
+    @extend_schema(
+        tags=["Finance"],
+        summary="Faol o'quvchilarga ommaviy oylik hisob yaratish",
+        request=BulkChargeCreateSerializer,
+        responses={201: BulkChargeResultSerializer},
+    )
+    def post(self, request: Request) -> Response:
+        actor = _get_actor(request)
+        serializer = BulkChargeCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        result = bulk_create_charges(
+            actor=actor,
+            for_month=data["for_month"],
+            description=data["description"],
+            group_id=data.get("group_id"),
+            branch_id=data.get("branch_id"),
+        )
+        return Response(
+            BulkChargeResultSerializer(result).data,
+            status=status.HTTP_201_CREATED,
+        )
