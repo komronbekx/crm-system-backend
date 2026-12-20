@@ -4,14 +4,14 @@ from uuid import UUID
 
 from django.db.models import Count, Q, Sum
 from django.db.models.functions import Coalesce
-from rest_framework.exceptions import NotFound
+from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 
 from apps.academics.models import Enrollment, Student
 from apps.academics.services.common import require_center_id
 from apps.attendance.models import Attendance, AttendanceStatus
 from apps.branches.helpers import resolve_effective_branch_id
 from apps.finance.models import Charge, Payment, PaymentStatus
-from apps.users.models import CustomUser
+from apps.users.models import CustomUser, UserRole
 
 
 def get_student_profile(*, actor: CustomUser, student_id: UUID) -> dict[str, Any]:
@@ -93,6 +93,7 @@ def get_student_profile(*, actor: CustomUser, student_id: UUID) -> dict[str, Any
     )
 
     return {
+        "has_account": student.user_id is not None,
         "student": student,
         "enrollments": enrollments,
         "finance": {
@@ -111,3 +112,47 @@ def get_student_profile(*, actor: CustomUser, student_id: UUID) -> dict[str, Any
             "records": list(attendance_qs[:30]),
         },
     }
+
+
+def create_student_account(
+    *,
+    actor: CustomUser,
+    student_id: UUID,
+    password: str,
+) -> CustomUser:
+    if actor.role not in {UserRole.DIRECTOR, UserRole.ADMIN}:
+        raise PermissionDenied("Faqat Direktor yoki Admin kabinet yarata oladi.")
+
+    center_id = require_center_id(actor)
+    effective_branch_id = resolve_effective_branch_id(
+        actor=actor,
+        requested_branch_id=None,
+    )
+
+    student_qs = Student.objects.filter(id=student_id, center_id=center_id)
+    if effective_branch_id is not None:
+        student_qs = student_qs.filter(branch_id=effective_branch_id)
+
+    student = student_qs.first()
+    if student is None:
+        raise NotFound("O'quvchi topilmadi.")
+    if student.user_id is not None:
+        raise ValidationError(
+            {"detail": "Bu o'quvchida allaqachon shaxsiy kabinet mavjud."}
+        )
+    if CustomUser.objects.filter(phone_number=student.phone_number).exists():
+        raise ValidationError(
+            {"phone_number": "Bu telefon raqami bilan foydalanuvchi mavjud."}
+        )
+
+    user = CustomUser.objects.create_user(
+        phone_number=student.phone_number,
+        password=password,
+        full_name=student.full_name,
+        role=UserRole.STUDENT,
+        center_id=student.center_id,
+        branch_id=student.branch_id,
+    )
+    student.user = user
+    student.save(update_fields=["user"])
+    return user

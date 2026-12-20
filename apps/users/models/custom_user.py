@@ -11,6 +11,7 @@ class UserRole(models.TextChoices):
     ADMIN = "ADMIN"
     TEACHER = "TEACHER"
     ACCOUNTANT = "ACCOUNTANT"
+    STUDENT = "STUDENT"
 
 
 class CustomUser(AbstractBaseUser, PermissionsMixin, BaseModel):

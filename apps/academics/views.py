@@ -52,6 +52,17 @@ from apps.users.models import CustomUser
 from drf_spectacular.utils import extend_schema
 from apps.academics.services.student_profile import get_student_profile
 from apps.academics.student_profile_serializers import StudentProfileSerializer
+from rest_framework.permissions import IsAuthenticated
+
+from apps.academics.services.student_profile import (
+    create_student_account,
+    get_student_profile,
+)
+from apps.academics.student_profile_serializers import (
+    StudentAccountCreateSerializer,
+    StudentProfileSerializer,
+)
+from apps.users.models import CustomUser, UserRole
 
 
 def _get_actor(request: Request) -> CustomUser:
@@ -361,4 +372,50 @@ class StudentProfileView(APIView):
     def get(self, request: Request, student_id: UUID) -> Response:
         actor = _get_actor(request)
         profile = get_student_profile(actor=actor, student_id=student_id)
+        return Response(StudentProfileSerializer(profile).data)
+
+
+class StudentAccountCreateView(APIView):
+    permission_classes = (IsDirectorOrAdminOrReadOnly,)
+
+    @extend_schema(
+        tags=["Academics"],
+        summary="O'quvchiga shaxsiy kabinet yaratish",
+        request=StudentAccountCreateSerializer,
+    )
+    def post(self, request: Request, student_id: UUID) -> Response:
+        actor = _get_actor(request)
+        serializer = StudentAccountCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = create_student_account(
+            actor=actor,
+            student_id=student_id,
+            password=serializer.validated_data["password"],
+        )
+        return Response(
+            {
+                "user_id": str(user.id),
+                "phone_number": user.phone_number,
+                "full_name": user.full_name,
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class StudentMyProfileView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    @extend_schema(
+        tags=["Academics"],
+        summary="O'quvchining shaxsiy kabinet profili",
+        responses={200: StudentProfileSerializer},
+    )
+    def get(self, request: Request) -> Response:
+        actor = _get_actor(request)
+        if actor.role != UserRole.STUDENT:
+            raise PermissionDenied("Faqat o'quvchilar uchun.")
+        student = getattr(actor, "student_profile", None)
+        if student is None:
+            raise PermissionDenied("O'quvchi profili biriktirilmagan.")
+        profile = get_student_profile(actor=actor, student_id=student.id)
         return Response(StudentProfileSerializer(profile).data)
