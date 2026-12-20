@@ -9,4 +9,6 @@ urlpatterns = [
     path("", include("apps.attendance.urls")),
     path("", include("apps.reports.urls")),
     path("", include("apps.branches.urls")),
+    path("leads/", include("apps.leads.urls")),
+
 ]
