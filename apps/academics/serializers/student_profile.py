@@ -11,7 +11,9 @@ from apps.finance.models import Charge, Payment
 class ProfileEnrollmentSerializer(serializers.ModelSerializer[Enrollment]):
     group_title = serializers.CharField(source="group.title", read_only=True)
     course_title = serializers.CharField(source="group.course.title", read_only=True)
-    teacher_name = serializers.CharField(source="group.teacher.full_name", read_only=True)
+    teacher_name = serializers.CharField(
+        source="group.teacher.full_name", read_only=True
+    )
     branch_name = serializers.CharField(
         source="group.branch.name",
         read_only=True,
@@ -42,7 +44,14 @@ class ProfileChargeSerializer(serializers.ModelSerializer[Charge]):
 
     class Meta:
         model = Charge
-        fields = ("id", "group_title", "for_month", "amount", "description", "created_at")
+        fields = (
+            "id",
+            "group_title",
+            "for_month",
+            "amount",
+            "description",
+            "created_at",
+        )
         read_only_fields = fields
 
 
@@ -111,4 +120,3 @@ class StudentProfileSerializer(serializers.Serializer[dict[str, Any]]):
 
 class StudentAccountCreateSerializer(serializers.Serializer[dict[str, Any]]):
     password = serializers.CharField(min_length=6, max_length=128, write_only=True)
-

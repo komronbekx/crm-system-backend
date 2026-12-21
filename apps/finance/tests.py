@@ -64,7 +64,9 @@ class FinanceTests(APITestCase):
             center=self.center_a,
         )
 
-    def test_auto_charge_uses_course_price_minus_discount_and_blocks_duplicate(self) -> None:
+    def test_auto_charge_uses_course_price_minus_discount_and_blocks_duplicate(
+        self,
+    ) -> None:
         self.client.force_authenticate(user=self.accountant_a)
         res = self.client.post(
             reverse("charges-list-create"),
@@ -86,7 +88,9 @@ class FinanceTests(APITestCase):
         )
         self.assertEqual(dup.status_code, status.HTTP_400_BAD_REQUEST)
 
-    def test_debt_calculation_with_multiple_charges_and_payment_cancellation(self) -> None:
+    def test_debt_calculation_with_multiple_charges_and_payment_cancellation(
+        self,
+    ) -> None:
         Charge.objects.create(
             enrollment=self.enrollment_a,
             for_month=date(2026, 11, 1),

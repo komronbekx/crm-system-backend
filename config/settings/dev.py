@@ -1,5 +1,6 @@
-from .base import *
 from config.env import env
+
+from .base import *
 
 DEBUG = env.DEBUG
 

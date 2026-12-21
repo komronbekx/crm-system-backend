@@ -22,7 +22,6 @@ class LoginView(TokenObtainPairView):
 
 
 class RefreshView(TokenRefreshView):
-    permission_classes = (AllowAny,)
 
     @refresh_schema
     def post(self, request: Request, *args: object, **kwargs: object) -> Response:

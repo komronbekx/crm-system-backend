@@ -3,9 +3,9 @@ from django.urls import path
 from apps.reports.views import (
     DashboardAnalyticsView,
     DashboardReportView,
+    GlobalSearchView,
     GroupsReportView,
 )
-from apps.reports.views import GlobalSearchView
 
 urlpatterns = [
     path("reports/dashboard/", DashboardReportView.as_view(), name="reports-dashboard"),

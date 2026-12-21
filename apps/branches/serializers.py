@@ -22,17 +22,22 @@ class BranchReadSerializer(serializers.ModelSerializer[Branch]):
 
 class BranchCreateSerializer(serializers.Serializer[dict[str, Any]]):
     name = serializers.CharField(max_length=150)
-    address = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")
-    phone_number = serializers.CharField(max_length=20, required=False, allow_blank=True, default="")
+    address = serializers.CharField(
+        max_length=255, required=False, allow_blank=True, default=""
+    )
+    phone_number = serializers.CharField(
+        max_length=20, required=False, allow_blank=True, default=""
+    )
 
 
 class BranchUpdateSerializer(serializers.Serializer[dict[str, Any]]):
     name = serializers.CharField(max_length=150, required=False)
     address = serializers.CharField(max_length=255, required=False, allow_blank=True)
-    phone_number = serializers.CharField(max_length=20, required=False, allow_blank=True)
+    phone_number = serializers.CharField(
+        max_length=20, required=False, allow_blank=True
+    )
     is_active = serializers.BooleanField(required=False)
 
 
 class BranchFilterSerializer(serializers.Serializer[dict[str, Any]]):
     is_active = serializers.BooleanField(required=False, allow_null=True, default=None)
-

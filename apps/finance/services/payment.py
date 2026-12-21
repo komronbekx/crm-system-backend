@@ -56,14 +56,18 @@ class PaymentService:
         center_id = require_center_id(actor)
 
         if amount <= Decimal("0.00"):
-            raise ValidationError({"amount": "To'lov summasi 0 dan katta bo'lishi kerak."})
+            raise ValidationError(
+                {"amount": "To'lov summasi 0 dan katta bo'lishi kerak."}
+            )
 
         enrollment = self._enrollment_repository.get_by_id_in_center(
             enrollment_id=enrollment_id,
             center_id=center_id,
         )
         if enrollment is None:
-            raise ValidationError({"enrollment_id": "Yozilish ushbu markazda topilmadi."})
+            raise ValidationError(
+                {"enrollment_id": "Yozilish ushbu markazda topilmadi."}
+            )
 
         return self._payment_repository.create_payment(
             center_id=center_id,

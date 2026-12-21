@@ -60,22 +60,30 @@ class ChargeService:
             center_id=center_id,
         )
         if enrollment is None:
-            raise ValidationError({"enrollment_id": "Yozilish ushbu markazda topilmadi."})
+            raise ValidationError(
+                {"enrollment_id": "Yozilish ushbu markazda topilmadi."}
+            )
 
         if self._charge_repository.exists_for_month(
             enrollment_id=enrollment_id,
             for_month=normalized_month,
             center_id=center_id,
         ):
-            raise ValidationError("Ushbu yozilish uchun bu oyga hisob allaqachon yozilgan.")
+            raise ValidationError(
+                "Ushbu yozilish uchun bu oyga hisob allaqachon yozilgan."
+            )
 
         effective_amount = (
             amount
             if amount is not None
-            else max(Decimal("0.00"), enrollment.group.course.price - enrollment.discount)
+            else max(
+                Decimal("0.00"), enrollment.group.course.price - enrollment.discount
+            )
         )
         if effective_amount <= Decimal("0.00"):
-            raise ValidationError({"amount": "Hisob summasi 0 dan katta bo'lishi kerak."})
+            raise ValidationError(
+                {"amount": "Hisob summasi 0 dan katta bo'lishi kerak."}
+            )
 
         return self._charge_repository.create_charge(
             center_id=center_id,

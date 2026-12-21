@@ -39,8 +39,7 @@ class LessonAttendanceView(APIView):
 
         raw_items = serializer.validated_data["items"]
         items: list[tuple[UUID, AttendanceStatus]] = [
-            (item["student_id"], AttendanceStatus(item["status"]))
-            for item in raw_items
+            (item["student_id"], AttendanceStatus(item["status"])) for item in raw_items
         ]
 
         attendances = get_attendance_service().mark_attendance(

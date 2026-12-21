@@ -10,13 +10,13 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.branches.models import Branch
+from apps.finance.models import Payment, PaymentStatus
+from apps.finance.models.expense import Expense, ExpenseCategory
+from apps.finance.permissions import IsFinanceStaff
 from apps.finance.serializers.expense import (
     ExpenseCreateSerializer,
     ExpenseReadSerializer,
 )
-from apps.finance.models import Payment, PaymentStatus
-from apps.finance.models.expense import Expense, ExpenseCategory
-from apps.finance.permissions import IsFinanceStaff
 from apps.users.models import CustomUser, UserRole
 
 
@@ -26,7 +26,9 @@ def _get_actor(request: Request) -> CustomUser:
     return request.user
 
 
-def _resolve_branch_id(*, actor: CustomUser, raw_branch_id: str | UUID | None) -> UUID | None:
+def _resolve_branch_id(
+    *, actor: CustomUser, raw_branch_id: str | UUID | None
+) -> UUID | None:
     if actor.role != UserRole.DIRECTOR:
         return actor.branch_id
     if not raw_branch_id:

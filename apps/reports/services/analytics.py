@@ -154,9 +154,7 @@ def get_dashboard_analytics(
     charges_qs = Charge.objects.filter(center=center)
     all_payments_qs = Payment.objects.filter(center=center, status="active")
     if effective_branch_id is not None:
-        charges_qs = charges_qs.filter(
-            enrollment__group__branch_id=effective_branch_id
-        )
+        charges_qs = charges_qs.filter(enrollment__group__branch_id=effective_branch_id)
         all_payments_qs = all_payments_qs.filter(
             enrollment__group__branch_id=effective_branch_id
         )

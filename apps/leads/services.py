@@ -36,7 +36,7 @@ def list_leads(
         qs = qs.filter(status=status)
     if search:
         qs = qs.filter(
-            Q(full_name__icontains=search) | Q(phone_number__icontains=search)
+            Q(full_name__icontains=search) | Q(phone_number__icontains=search),
         )
     return qs
 
@@ -48,7 +48,7 @@ def get_lead(*, actor: CustomUser, lead_id: UUID) -> Lead:
         requested_branch_id=None,
     )
     qs = Lead.objects.filter(id=lead_id, center_id=center_id).select_related(
-        "course", "branch"
+        "course", "branch",
     )
     if effective_branch_id is not None:
         qs = qs.filter(branch_id=effective_branch_id)
@@ -65,9 +65,11 @@ def create_lead(*, actor: CustomUser, data: dict[str, object]) -> Lead:
         requested_branch_id=data.get("branch_id"),  # type: ignore[arg-type]
     )
     course_id = data.get("course_id")
-    if course_id is not None:
-        if not Course.objects.filter(id=course_id, center_id=center_id).exists():
-            raise ValidationError({"course_id": "Kurs topilmadi."})
+    if (
+            course_id is not None
+            and not Course.objects.filter(id=course_id, center_id=center_id).exists()
+    ):
+        raise ValidationError({"course_id": "Kurs topilmadi."})
 
     lead = Lead.objects.create(
         center_id=center_id,
@@ -101,11 +103,13 @@ def update_lead(
         lead.note = str(data["note"])
     if "course_id" in data:
         course_id = data["course_id"]
-        if course_id is not None:
-            if not Course.objects.filter(
-                id=course_id, center_id=lead.center_id
-            ).exists():
-                raise ValidationError({"course_id": "Kurs topilmadi."})
+        if (
+                course_id is not None
+                and not Course.objects.filter(
+            id=course_id, center_id=lead.center_id,
+        ).exists()
+        ):
+            raise ValidationError({"course_id": "Kurs topilmadi."})
         lead.course_id = course_id
     if "branch_id" in data and data["branch_id"] is not None:
         lead.branch_id = resolve_effective_branch_id(

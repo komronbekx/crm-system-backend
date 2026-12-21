@@ -39,7 +39,9 @@ class ReportService:
         )
         if start_date is not None and end_date is not None and end_date < start_date:
             raise ValidationError(
-                {"end_date": "Tugash sanasi boshlanish sanasidan oldin bo'lishi mumkin emas."}
+                {
+                    "end_date": "Tugash sanasi boshlanish sanasidan oldin bo'lishi mumkin emas."
+                }
             )
         return self._repository.get_dashboard_data(
             center_id=center_id,

@@ -182,9 +182,9 @@ class ReportRepository(BaseRepository):
             total_att: int = getattr(group, "total_attendance")
             present_att: int = getattr(group, "present_attendance")
             rate = (
-                (Decimal(present_att) * Decimal("100.00") / Decimal(total_att)).quantize(
-                    Decimal("0.01")
-                )
+                (
+                    Decimal(present_att) * Decimal("100.00") / Decimal(total_att)
+                ).quantize(Decimal("0.01"))
                 if total_att > 0
                 else Decimal("0.00")
             )

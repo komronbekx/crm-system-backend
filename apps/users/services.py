@@ -8,15 +8,19 @@ from apps.users.models import CustomUser, UserRole
 from apps.users.repositories import UserRepository
 
 ALLOWED_STAFF_ROLES_BY_ACTOR: dict[UserRole, frozenset[UserRole]] = {
-    UserRole.DIRECTOR: frozenset({
-        UserRole.ADMIN,
-        UserRole.TEACHER,
-        UserRole.ACCOUNTANT,
-    }),
-    UserRole.ADMIN: frozenset({
-        UserRole.TEACHER,
-        UserRole.ACCOUNTANT,
-    }),
+    UserRole.DIRECTOR: frozenset(
+        {
+            UserRole.ADMIN,
+            UserRole.TEACHER,
+            UserRole.ACCOUNTANT,
+        }
+    ),
+    UserRole.ADMIN: frozenset(
+        {
+            UserRole.TEACHER,
+            UserRole.ACCOUNTANT,
+        }
+    ),
 }
 
 
@@ -65,9 +69,11 @@ class UserService:
             raise PermissionDenied("Sizda bu roldagi xodimni yaratish huquqi yo'q.")
 
         if self._repository.get_by_phone(phone_number) is not None:
-            raise ValidationError({
-                "phone_number": "Bu telefon raqami allaqachon ro'yxatdan o'tgan.",
-            })
+            raise ValidationError(
+                {
+                    "phone_number": "Bu telefon raqami allaqachon ro'yxatdan o'tgan.",
+                }
+            )
 
         effective_branch_id = resolve_effective_branch_id(
             actor=actor,

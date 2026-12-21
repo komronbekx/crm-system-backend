@@ -1,10 +1,13 @@
 from django.urls import path
 
-from apps.users.views import LoginView, MeView, RefreshView, StaffListCreateView
 from apps.users.views import (
     CenterSettingsView,
     ChangePasswordView,
+    LoginView,
     MeUpdateView,
+    MeView,
+    RefreshView,
+    StaffListCreateView,
 )
 
 urlpatterns = [

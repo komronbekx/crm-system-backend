@@ -2,4 +2,4 @@ from django.apps import AppConfig
 
 
 class LeadsConfig(AppConfig):
-    name = 'apps.leads'
+    name = "apps.leads"

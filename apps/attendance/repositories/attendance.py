@@ -42,9 +42,7 @@ class AttendanceRepository(BaseRepository):
             )
             results.append(attendance)
         return list(
-            Attendance.objects.filter(
-                id__in=[item.id for item in results]
-            )
+            Attendance.objects.filter(id__in=[item.id for item in results])
             .select_related("student")
             .order_by("student__full_name")
         )

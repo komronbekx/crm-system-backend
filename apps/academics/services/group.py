@@ -39,7 +39,9 @@ class GroupService:
             center_id=center_id,
         )
         if teacher is None:
-            raise ValidationError({"teacher_id": "O'qituvchi ushbu markazda topilmadi."})
+            raise ValidationError(
+                {"teacher_id": "O'qituvchi ushbu markazda topilmadi."}
+            )
         if teacher.role != UserRole.TEACHER:
             raise ValidationError(
                 {"teacher_id": "Tanlangan foydalanuvchi TEACHER rolida bo'lishi shart."}
@@ -70,7 +72,6 @@ class GroupService:
             teacher_id=teacher_id,
             branch_id=effective_branch_id,
         )
-
 
     def get_group(self, *, actor: CustomUser, group_id: UUID) -> Group:
         center_id = require_center_id(actor)

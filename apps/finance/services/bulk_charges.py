@@ -27,15 +27,14 @@ def bulk_create_charges(
         requested_branch_id=branch_id,
     )
     month_start = for_month.replace(day=1)
-    default_desc = description.strip() or f"{month_start.strftime('%Y-%m')} oylik to'lov"
-
-    enrollments_qs = (
-        Enrollment.objects.filter(
-            center_id=center_id,
-            status=EnrollmentStatus.ACTIVE,
-        )
-        .select_related("group__course")
+    default_desc = (
+        description.strip() or f"{month_start.strftime('%Y-%m')} oylik to'lov"
     )
+
+    enrollments_qs = Enrollment.objects.filter(
+        center_id=center_id,
+        status=EnrollmentStatus.ACTIVE,
+    ).select_related("group__course")
     if effective_branch_id is not None:
         enrollments_qs = enrollments_qs.filter(group__branch_id=effective_branch_id)
     if group_id is not None:

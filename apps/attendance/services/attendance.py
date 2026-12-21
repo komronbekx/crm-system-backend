@@ -74,14 +74,18 @@ class AttendanceService:
                 )
             seen_ids.add(student_id)
 
-        active_student_ids = self._enrollment_repository.get_active_student_ids_in_group(
-            group_id=lesson.group_id,
-            center_id=lesson.center_id,
+        active_student_ids = (
+            self._enrollment_repository.get_active_student_ids_in_group(
+                group_id=lesson.group_id,
+                center_id=lesson.center_id,
+            )
         )
         invalid_ids = seen_ids - active_student_ids
         if invalid_ids:
             raise ValidationError(
-                {"items": "Faqat ushbu guruhda faol bo'lgan o'quvchilarga davomat belgilanadi."}
+                {
+                    "items": "Faqat ushbu guruhda faol bo'lgan o'quvchilarga davomat belgilanadi."
+                }
             )
 
         return self._attendance_repository.upsert_bulk(

@@ -53,7 +53,9 @@ class BranchListCreateView(GenericAPIView[Branch]):
         )
         page = self.paginate_queryset(queryset)
         if page is not None:
-            return self.get_paginated_response(BranchReadSerializer(page, many=True).data)
+            return self.get_paginated_response(
+                BranchReadSerializer(page, many=True).data
+            )
         return Response(BranchReadSerializer(queryset, many=True).data)
 
     @branch_create_schema
@@ -69,7 +71,9 @@ class BranchListCreateView(GenericAPIView[Branch]):
             address=data["address"],
             phone_number=data["phone_number"],
         )
-        return Response(BranchReadSerializer(branch).data, status=status.HTTP_201_CREATED)
+        return Response(
+            BranchReadSerializer(branch).data, status=status.HTTP_201_CREATED
+        )
 
 
 class BranchDetailUpdateView(APIView):

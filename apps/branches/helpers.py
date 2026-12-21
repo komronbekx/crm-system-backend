@@ -19,7 +19,9 @@ def resolve_effective_branch_id(
     actor_branch_id = getattr(actor, "branch_id", None)
     if actor.role != UserRole.DIRECTOR and actor_branch_id is not None:
         if requested_branch_id is not None and requested_branch_id != actor_branch_id:
-            raise PermissionDenied("Siz faqat o'z filialingiz ma'lumotlarini ko'ra olasiz.")
+            raise PermissionDenied(
+                "Siz faqat o'z filialingiz ma'lumotlarini ko'ra olasiz."
+            )
         return UUID(str(actor_branch_id))
 
     if requested_branch_id is not None:

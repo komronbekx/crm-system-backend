@@ -5,13 +5,14 @@ from apps.academics.views import (
     CourseListCreateView,
     EnrollmentDetailView,
     EnrollmentListCreateView,
+    GroupDetailInfoView,
     GroupDetailView,
     GroupListCreateView,
+    StudentAccountCreateView,
     StudentDetailView,
     StudentListCreateView,
-    StudentProfileView,
     StudentMyProfileView,
-    StudentAccountCreateView, GroupDetailInfoView,
+    StudentProfileView,
 )
 
 urlpatterns = [
@@ -59,5 +60,4 @@ urlpatterns = [
         GroupDetailInfoView.as_view(),
         name="group-detail-info",
     ),
-
 ]

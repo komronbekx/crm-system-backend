@@ -10,9 +10,13 @@ class UserRepository(BaseRepository):
     model = CustomUser
 
     def get_by_phone(self, phone_number: str) -> CustomUser | None:
-        return CustomUser.objects.select_related("branch").filter(
-            phone_number=phone_number,
-        ).first()
+        return (
+            CustomUser.objects.select_related("branch")
+            .filter(
+                phone_number=phone_number,
+            )
+            .first()
+        )
 
     def get_staff_by_center(
         self,

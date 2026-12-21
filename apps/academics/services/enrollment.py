@@ -38,7 +38,9 @@ class EnrollmentService:
     def _validate_dates(self, *, start_date: date, end_date: date | None) -> None:
         if end_date is not None and end_date < start_date:
             raise ValidationError(
-                {"end_date": "Tugash sanasi boshlanish sanasidan oldin bo'lishi mumkin emas."}
+                {
+                    "end_date": "Tugash sanasi boshlanish sanasidan oldin bo'lishi mumkin emas."
+                }
             )
 
     def list_enrollments(
@@ -146,7 +148,9 @@ class EnrollmentService:
                 course_price=enrollment.group.course.price,
             )
 
-        effective_start = start_date if start_date is not None else enrollment.start_date
+        effective_start = (
+            start_date if start_date is not None else enrollment.start_date
+        )
         effective_end = (
             None
             if clear_end_date

@@ -67,7 +67,9 @@ class LessonService:
             raise ValidationError({"group_id": "Guruh ushbu markazda topilmadi."})
 
         if actor.role == UserRole.TEACHER and group.teacher_id != actor.id:
-            raise PermissionDenied("Siz faqat o'z guruhlaringiz uchun dars yarata olasiz.")
+            raise PermissionDenied(
+                "Siz faqat o'z guruhlaringiz uchun dars yarata olasiz."
+            )
 
         return self._lesson_repository.create_lesson(
             center_id=center_id,
