@@ -10,7 +10,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.branches.models import Branch
-from apps.finance.expense_serializers import (
+from apps.finance.serializers.expense import (
     ExpenseCreateSerializer,
     ExpenseReadSerializer,
 )

@@ -1,40 +1,24 @@
-from uuid import UUID
-
 from rest_framework import status
-from rest_framework.exceptions import PermissionDenied
 from rest_framework.generics import GenericAPIView
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.attendance.bulk_serializers import (
-    BulkLessonGenerateResultSerializer,
-    BulkLessonGenerateSerializer,
-)
-from apps.attendance.containers import get_attendance_service, get_lesson_service
-from apps.attendance.models import AttendanceStatus, Lesson
+from apps.attendance.containers import get_lesson_service
+from apps.attendance.models import Lesson
 from apps.attendance.permissions import IsAttendanceEditorOrAccountantReadOnly
-from apps.attendance.schemas import (
-    attendance_list_schema,
-    attendance_mark_schema,
-    lesson_create_schema,
-    lesson_list_schema,
-)
+from apps.attendance.schemas import lesson_create_schema, lesson_list_schema
 from apps.attendance.serializers import (
-    AttendanceBulkSerializer,
-    AttendanceReadSerializer,
     LessonCreateSerializer,
     LessonFilterSerializer,
     LessonReadSerializer,
 )
+from apps.attendance.serializers.bulk import (
+    BulkLessonGenerateResultSerializer,
+    BulkLessonGenerateSerializer,
+)
 from apps.attendance.services.bulk_lessons import bulk_generate_lessons
-from apps.users.models import CustomUser
-
-
-def _get_actor(request: Request) -> CustomUser:
-    if not isinstance(request.user, CustomUser):
-        raise PermissionDenied("Autentifikatsiya talab qilinadi.")
-    return request.user
+from apps.attendance.views.base import get_actor
 
 
 class LessonListCreateView(GenericAPIView[Lesson]):
@@ -43,7 +27,7 @@ class LessonListCreateView(GenericAPIView[Lesson]):
 
     @lesson_list_schema
     def get(self, request: Request) -> Response:
-        actor = _get_actor(request)
+        actor = get_actor(request)
         filter_serializer = LessonFilterSerializer(data=request.query_params)
         filter_serializer.is_valid(raise_exception=True)
         filters = filter_serializer.validated_data
@@ -63,7 +47,7 @@ class LessonListCreateView(GenericAPIView[Lesson]):
 
     @lesson_create_schema
     def post(self, request: Request) -> Response:
-        actor = _get_actor(request)
+        actor = get_actor(request)
         serializer = LessonCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
@@ -85,7 +69,7 @@ class LessonBulkGenerateView(APIView):
     permission_classes = (IsAttendanceEditorOrAccountantReadOnly,)
 
     def post(self, request: Request) -> Response:
-        actor = _get_actor(request)
+        actor = get_actor(request)
         serializer = BulkLessonGenerateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
@@ -102,42 +86,4 @@ class LessonBulkGenerateView(APIView):
         return Response(
             BulkLessonGenerateResultSerializer(result).data,
             status=status.HTTP_201_CREATED,
-        )
-
-
-class LessonAttendanceView(APIView):
-    permission_classes = (IsAttendanceEditorOrAccountantReadOnly,)
-
-    @attendance_list_schema
-    def get(self, request: Request, lesson_id: UUID) -> Response:
-        actor = _get_actor(request)
-        queryset = get_attendance_service().list_lesson_attendance(
-            actor=actor,
-            lesson_id=lesson_id,
-        )
-        return Response(
-            AttendanceReadSerializer(queryset, many=True).data,
-            status=status.HTTP_200_OK,
-        )
-
-    @attendance_mark_schema
-    def post(self, request: Request, lesson_id: UUID) -> Response:
-        actor = _get_actor(request)
-        serializer = AttendanceBulkSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-
-        raw_items = serializer.validated_data["items"]
-        items: list[tuple[UUID, AttendanceStatus]] = [
-            (item["student_id"], AttendanceStatus(item["status"]))
-            for item in raw_items
-        ]
-
-        attendances = get_attendance_service().mark_attendance(
-            actor=actor,
-            lesson_id=lesson_id,
-            items=items,
-        )
-        return Response(
-            AttendanceReadSerializer(attendances, many=True).data,
-            status=status.HTTP_200_OK,
         )

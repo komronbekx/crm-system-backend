@@ -5,7 +5,7 @@ from apps.reports.views import (
     DashboardReportView,
     GroupsReportView,
 )
-from apps.reports.views_search import GlobalSearchView
+from apps.reports.views import GlobalSearchView
 
 urlpatterns = [
     path("reports/dashboard/", DashboardReportView.as_view(), name="reports-dashboard"),

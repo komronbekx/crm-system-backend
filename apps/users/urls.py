@@ -1,7 +1,7 @@
 from django.urls import path
 
 from apps.users.views import LoginView, MeView, RefreshView, StaffListCreateView
-from apps.users.views_settings import (
+from apps.users.views import (
     CenterSettingsView,
     ChangePasswordView,
     MeUpdateView,
