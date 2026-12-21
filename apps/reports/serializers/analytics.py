@@ -1,11 +1,13 @@
+from typing import Any
+
 from rest_framework import serializers
 
 
-class DashboardAnalyticsFilterSerializer(serializers.Serializer):
+class DashboardAnalyticsFilterSerializer(serializers.Serializer[dict[str, Any]]):
     branch_id = serializers.UUIDField(required=False, allow_null=True)
 
 
-class RevenueTrendPointSerializer(serializers.Serializer):
+class RevenueTrendPointSerializer(serializers.Serializer[dict[str, Any]]):
     month = serializers.CharField()
     label = serializers.CharField()
     cash = serializers.DecimalField(max_digits=14, decimal_places=2)
@@ -13,7 +15,7 @@ class RevenueTrendPointSerializer(serializers.Serializer):
     total = serializers.DecimalField(max_digits=14, decimal_places=2)
 
 
-class LeadsFunnelSerializer(serializers.Serializer):
+class LeadsFunnelSerializer(serializers.Serializer[dict[str, Any]]):
     total = serializers.IntegerField()
     new = serializers.IntegerField()
     contacted = serializers.IntegerField()
@@ -23,7 +25,7 @@ class LeadsFunnelSerializer(serializers.Serializer):
     conversion_rate = serializers.FloatField()
 
 
-class TodayLessonItemSerializer(serializers.Serializer):
+class TodayLessonItemSerializer(serializers.Serializer[dict[str, Any]]):
     id = serializers.UUIDField()
     group_id = serializers.UUIDField()
     group_title = serializers.CharField()
@@ -33,7 +35,7 @@ class TodayLessonItemSerializer(serializers.Serializer):
     end_time = serializers.CharField()
 
 
-class TopDebtorItemSerializer(serializers.Serializer):
+class TopDebtorItemSerializer(serializers.Serializer[dict[str, Any]]):
     enrollment_id = serializers.UUIDField()
     student_id = serializers.UUIDField()
     student_name = serializers.CharField()
@@ -42,7 +44,7 @@ class TopDebtorItemSerializer(serializers.Serializer):
     debt_amount = serializers.DecimalField(max_digits=14, decimal_places=2)
 
 
-class DashboardAnalyticsSerializer(serializers.Serializer):
+class DashboardAnalyticsSerializer(serializers.Serializer[dict[str, Any]]):
     revenue_trend = RevenueTrendPointSerializer(many=True)
     leads_funnel = LeadsFunnelSerializer()
     today_lessons = TodayLessonItemSerializer(many=True)

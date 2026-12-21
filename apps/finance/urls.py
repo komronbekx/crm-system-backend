@@ -7,7 +7,7 @@ from apps.finance.views import (
     PaymentCancelView,
     PaymentListCreateView,
 )
-from apps.finance.views_expense import (
+from apps.finance.views.expense import (
     ExpenseDeleteView,
     ExpenseListCreateView,
     ProfitSummaryView,

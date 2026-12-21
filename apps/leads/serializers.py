@@ -4,7 +4,7 @@ from typing import Any
 from rest_framework import serializers
 
 from apps.leads.models import Lead, LeadSource, LeadStatus
-from apps.users.serializers import PHONE_VALIDATOR
+from apps.users.serializers.user import PHONE_VALIDATOR
 
 
 class LeadReadSerializer(serializers.ModelSerializer[Lead]):
