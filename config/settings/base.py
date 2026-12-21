@@ -28,6 +28,7 @@ INSTALLED_APPS = [
     "apps.attendance.apps.AttendanceConfig",
     "apps.branches.apps.BranchesConfig",
     "apps.leads.apps.LeadsConfig",
+    "apps.ai.apps.AiConfig",
 ]
 
 MIDDLEWARE = [
@@ -74,7 +75,7 @@ DATABASES = {
 AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": "django.contrib.auth.password_validation"
-        ".UserAttributeSimilarityValidator",
+                ".UserAttributeSimilarityValidator",
     },
     {
         "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
