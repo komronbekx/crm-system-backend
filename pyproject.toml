@@ -1,7 +1,7 @@
 [project]
 name = "crm-system-backend"
 version = "0.1.0"
-description = "Add your description here"
+description = "Multi-tenant education center CRM backend (Django REST Framework, PostgreSQL)"
 readme = "README.md"
 authors = [
     { name = "Komronbek", email = "komronbekx1@gmail.com" }
@@ -14,7 +14,42 @@ dependencies = [
     "djangorestframework-simplejwt>=5.5.1",
     "djangorestframework-stubs>=3.18.2",
     "drf-spectacular>=0.30.0",
+    "gunicorn>=23.0.0",
     "psycopg2>=2.9.13",
     "pydantic>=2.14.3",
     "pydantic-settings>=2.16.3",
 ]
+
+[dependency-groups]
+dev = [
+    "django-stubs>=5.1.0",
+    "mypy>=1.14.0",
+    "ruff>=0.9.0",
+]
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+exclude = [
+    ".venv",
+    "migrations",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["apps", "config"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+strict_optional = true
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+exclude = ["migrations/"]
+
+[tool.django-stubs]
+django_settings_module = "config.settings"
