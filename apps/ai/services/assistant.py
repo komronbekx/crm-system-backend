@@ -250,16 +250,25 @@ def _build_role_context(actor: CustomUser, branch_id: UUID | None) -> dict[str, 
     return context
 
 
+LANG_INSTRUCTIONS: dict[str, str] = {
+    "uz": "Faqat o'zbek tilida (lotin alifbosida) javob ber.",
+    "ru": "Отвечай только на русском языке.",
+    "en": "Respond only in English.",
+}
+
 def answer_assistant_chat(
     *,
     actor: CustomUser,
     message: str,
     branch_id: UUID | None = None,
     history: list[dict[str, str]] | None = None,
+    lang: str = "uz",
 ) -> str:
     context = _build_role_context(actor, branch_id)
+    lang_rule = LANG_INSTRUCTIONS.get(lang, LANG_INSTRUCTIONS["uz"])
     system_instruction = (
         f"{SYSTEM_GUIDE}\n\n"
+        f"Til qoidasi / Language rule: {lang_rule}\n\n"
         f"Foydalanuvchiga ruxsat etilgan joriy ma'lumotlar (JSON):\n"
         f"{json.dumps(context, ensure_ascii=False, default=str)}"
     )

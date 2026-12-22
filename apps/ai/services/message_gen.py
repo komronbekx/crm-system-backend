@@ -1,9 +1,15 @@
 from .client import generate_text
 
-TONE_LABELS = {
-    "friendly": "iliq, do'stona va samimiy",
-    "formal": "rasmiy, hurmat bilan",
-    "urgent": "xushmuomala, lekin tezkor chora ko'rishga undovchi",
+TONE_LABELS: dict[str, str] = {
+    "friendly": "warm, friendly, and sincere",
+    "formal": "formal and respectful",
+    "urgent": "polite but encouraging prompt action",
+}
+
+LANG_INSTRUCTIONS: dict[str, str] = {
+    "uz": "Faqat o'zbek tilida (lotin alifbosida)",
+    "ru": "Только на русском языке",
+    "en": "Only in English",
 }
 
 
@@ -13,25 +19,27 @@ def generate_outreach_message(
     recipient_name: str,
     context_text: str,
     tone: str,
+    lang: str = "uz",
 ) -> str:
-    tone_desc = TONE_LABELS.get(tone, "iliq, do'stona")
+    tone_desc = TONE_LABELS.get(tone, "warm and friendly")
     purpose = (
-        "yangi lidni sinov darsiga yoki kursga yozilishga taklif qilish"
+        "invite a new lead to a trial lesson or course enrollment"
         if message_type == "lead"
-        else "to'lov muddati yoki qarzdorlik bo'yicha muloyim eslatma yuborish"
+        else "send a polite reminder about a payment deadline or balance due"
     )
+    lang_rule = LANG_INSTRUCTIONS.get(lang, LANG_INSTRUCTIONS["uz"])
 
     system_instruction = (
-        "Sen o'quv markazi administratorisan. Faqat o'zbek tilida Telegram/SMS "
-        "uchun tayyor, qisqa (2-4 gap) va tabiiy xabar matnini yoz. "
-        "Izoh yoki qo'shimcha sarlavha qo'shma — faqat yuborishga tayyor matnni qaytar."
+        f"You are an education center administrator. {lang_rule}, write a ready-to-send, "
+        "short (2-4 sentences) and natural Telegram/SMS message. "
+        "Do not add explanations or extra headings — return only the message text."
     )
 
     prompt = (
-        f"Maqsad: {purpose}\n"
-        f"Ohang: {tone_desc}\n"
-        f"Qabul qiluvchi ismi: {recipient_name}\n"
-        f"Qo'shimcha ma'lumot: {context_text or 'berilmagan'}"
+        f"Purpose: {purpose}\n"
+        f"Tone: {tone_desc}\n"
+        f"Recipient name: {recipient_name}\n"
+        f"Additional context: {context_text or 'not provided'}"
     )
 
     return generate_text(
