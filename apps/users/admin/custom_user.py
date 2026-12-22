@@ -1,35 +1,48 @@
 from django.contrib import admin
-from django.contrib.auth.admin import UserAdmin
-from django.contrib.auth.forms import BaseUserCreationForm, UserChangeForm
+from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from unfold.admin import ModelAdmin
+from unfold.decorators import display
+from unfold.forms import AdminPasswordChangeForm, UserChangeForm, UserCreationForm
 
 from apps.users.models import CustomUser
 
 
-class CustomUserCreationForm(BaseUserCreationForm):
-    class Meta:
+class CustomUserCreationForm(UserCreationForm):
+    class Meta(UserCreationForm.Meta):
         model = CustomUser
         fields = ("full_name", "phone_number", "role", "center")
 
 
 class CustomUserChangeForm(UserChangeForm):
-    class Meta:
+    class Meta(UserChangeForm.Meta):
         model = CustomUser
         fields = ("full_name", "phone_number", "role", "center", "is_active")
 
 
 @admin.register(CustomUser)
-class CustomUserAdmin(UserAdmin):
-    add_form = CustomUserCreationForm
+class CustomUserAdmin(ModelAdmin, BaseUserAdmin):
     form = CustomUserChangeForm
-    list_display = ("full_name", "phone_number", "role", "center", "is_active")
+    add_form = CustomUserCreationForm
+    change_password_form = AdminPasswordChangeForm
+
+    list_display = (
+        "full_name",
+        "phone_number",
+        "display_role",
+        "center",
+        "display_is_active",
+    )
+    list_filter = ("role", "is_active", "center")
     search_fields = ("full_name", "phone_number")
+    list_select_related = ("center",)
     ordering = ("full_name",)
+
     fieldsets = (
-        ("Entry fields", {"fields": ("phone_number", "password")}),
-        ("Personal info", {"fields": ("full_name",)}),
-        ("Company info", {"fields": ("center", "role")}),
+        ("Kirish ma'lumotlari", {"fields": ("phone_number", "password")}),
+        ("Shaxsiy ma'lumotlar", {"fields": ("full_name",)}),
+        ("Markaz va lavozim", {"fields": ("center", "role")}),
         (
-            "Law info",
+            "Ruxsatlar",
             {
                 "fields": (
                     "is_active",
@@ -56,3 +69,26 @@ class CustomUserAdmin(UserAdmin):
             },
         ),
     )
+
+    @display(
+        description="Lavozim",
+        ordering="role",
+        label={
+            "DIRECTOR": "warning",
+            "director": "warning",
+            "ADMIN": "info",
+            "admin": "info",
+            "TEACHER": "success",
+            "teacher": "success",
+            "ACCOUNTANT": "info",
+            "accountant": "info",
+            "STUDENT": "info",
+            "student": "info",
+        },
+    )
+    def display_role(self, obj: CustomUser) -> str:
+        return obj.role
+
+    @display(description="Holat", ordering="is_active", boolean=True)
+    def display_is_active(self, obj: CustomUser) -> bool:
+        return obj.is_active

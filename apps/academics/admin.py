@@ -1,20 +1,26 @@
 from django.contrib import admin
+from unfold.admin import ModelAdmin
+from unfold.decorators import display
 
 from apps.academics.models import Course, Enrollment, Group, Student
 
 
 @admin.register(Course)
-class CourseAdmin(admin.ModelAdmin):
-    list_display = ("title", "price", "branch", "center", "created_at")
+class CourseAdmin(ModelAdmin):
+    list_display = ("title", "display_price", "branch", "center", "created_at")
     list_filter = ("center", "branch")
     search_fields = ("title", "description")
     list_select_related = ("center", "branch")
     readonly_fields = ("id", "created_at")
     ordering = ("-created_at",)
 
+    @display(description="Narxi", ordering="price")
+    def display_price(self, obj: Course) -> str:
+        return f"{obj.price:,.0f} so'm".replace(",", " ")
+
 
 @admin.register(Group)
-class GroupAdmin(admin.ModelAdmin):
+class GroupAdmin(ModelAdmin):
     list_display = ("title", "course", "teacher", "branch", "center", "created_at")
     list_filter = ("center", "branch", "course")
     search_fields = ("title", "course__title", "teacher__full_name")
@@ -24,7 +30,7 @@ class GroupAdmin(admin.ModelAdmin):
 
 
 @admin.register(Student)
-class StudentAdmin(admin.ModelAdmin):
+class StudentAdmin(ModelAdmin):
     list_display = (
         "full_name",
         "phone_number",
@@ -41,12 +47,12 @@ class StudentAdmin(admin.ModelAdmin):
 
 
 @admin.register(Enrollment)
-class EnrollmentAdmin(admin.ModelAdmin):
+class EnrollmentAdmin(ModelAdmin):
     list_display = (
         "student",
         "group",
-        "status",
-        "discount",
+        "display_status",
+        "display_discount",
         "start_date",
         "end_date",
         "center",
@@ -61,3 +67,21 @@ class EnrollmentAdmin(admin.ModelAdmin):
     list_select_related = ("student", "group", "group__branch", "center")
     readonly_fields = ("id", "created_at")
     ordering = ("-created_at",)
+
+    @display(
+        description="Status",
+        ordering="status",
+        label={
+            "active": "success",
+            "frozen": "warning",
+            "left": "danger",
+        },
+    )
+    def display_status(self, obj: Enrollment) -> str:
+        return obj.status
+
+    @display(description="Chegirma", ordering="discount")
+    def display_discount(self, obj: Enrollment) -> str:
+        if obj.discount and obj.discount > 0:
+            return f"{obj.discount:,.0f} so'm".replace(",", " ")
+        return "—"
