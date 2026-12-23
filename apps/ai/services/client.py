@@ -10,9 +10,7 @@ from config.env import env
 
 class AiQuotaExceededError(APIException):
     status_code = 429
-    default_detail = (
-        "AI bepul kunlik/daqiqalik limiti vaqtincha tugadi. Birozdan so'ng qayta urinib ko'ring."
-    )
+    default_detail = "AI bepul kunlik/daqiqalik limiti vaqtincha tugadi. Birozdan so'ng qayta urinib ko'ring."
 
 
 class AiUnavailableError(APIException):

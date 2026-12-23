@@ -9,10 +9,14 @@ class DashboardAnalyticsFilterSerializer(serializers.Serializer[dict[str, Any]])
 
 class RevenueTrendPointSerializer(serializers.Serializer[dict[str, Any]]):
     month = serializers.CharField()
-    label = serializers.CharField()
     cash = serializers.DecimalField(max_digits=14, decimal_places=2)
     card = serializers.DecimalField(max_digits=14, decimal_places=2)
     total = serializers.DecimalField(max_digits=14, decimal_places=2)
+
+    def get_fields(self) -> dict[str, serializers.Field[Any, Any, Any, Any]]:
+        fields = super().get_fields()
+        fields["label"] = serializers.CharField()
+        return fields
 
 
 class LeadsFunnelSerializer(serializers.Serializer[dict[str, Any]]):

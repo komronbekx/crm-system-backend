@@ -6,7 +6,7 @@ if TYPE_CHECKING:
     from .custom_user import CustomUser
 
 
-class CustomUserManager(BaseUserManager):
+class CustomUserManager(BaseUserManager["CustomUser"]):
     def create_user(
         self,
         phone_number: str,

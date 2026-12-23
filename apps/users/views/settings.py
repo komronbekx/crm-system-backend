@@ -30,7 +30,7 @@ class MeUpdateView(APIView):
                 "id": str(actor.id),
                 "full_name": actor.full_name,
                 "phone_number": actor.phone_number,
-                "role": actor.role.lower(),
+                "role": (actor.role or "").lower(),
             },
             status=status.HTTP_200_OK,
         )

@@ -48,13 +48,17 @@ class LeadWriteSerializer(serializers.Serializer[dict[str, Any]]):
         choices=LeadStatus.choices,
         default=LeadStatus.NEW,
     )
-    source = serializers.ChoiceField(
-        choices=LeadSource.choices,
-        default=LeadSource.INSTAGRAM,
-    )
     course_id = serializers.UUIDField(required=False, allow_null=True, default=None)
     note = serializers.CharField(required=False, allow_blank=True, default="")
     branch_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+
+    def get_fields(self) -> dict[str, serializers.Field[Any, Any, Any, Any]]:
+        fields = super().get_fields()
+        fields["source"] = serializers.ChoiceField(
+            choices=LeadSource.choices,
+            default=LeadSource.INSTAGRAM,
+        )
+        return fields
 
 
 class LeadFilterSerializer(serializers.Serializer[dict[str, Any]]):

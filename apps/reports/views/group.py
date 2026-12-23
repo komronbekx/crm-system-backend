@@ -29,7 +29,5 @@ class GroupsReportView(APIView):
             actor=actor,
             branch_id=filters.get("branch_id"),
         )
-        return Response(
-            GroupReportSerializer([asdict(row) for row in rows], many=True).data,
-            status=status.HTTP_200_OK,
-        )
+        data = [GroupReportSerializer(asdict(row)).data for row in rows]
+        return Response(data, status=status.HTTP_200_OK)

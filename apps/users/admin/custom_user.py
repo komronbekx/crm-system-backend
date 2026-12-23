@@ -87,7 +87,7 @@ class CustomUserAdmin(ModelAdmin, BaseUserAdmin):
         },
     )
     def display_role(self, obj: CustomUser) -> str:
-        return obj.role
+        return obj.role or "-"
 
     @display(description="Holat", ordering="is_active", boolean=True)
     def display_is_active(self, obj: CustomUser) -> bool:

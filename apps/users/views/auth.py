@@ -1,5 +1,5 @@
 from rest_framework import status
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
@@ -12,9 +12,11 @@ from apps.users.views.base import get_actor
 
 
 class LoginView(TokenObtainPairView):
-    permission_classes = (AllowAny,)
     throttle_classes = (ScopedRateThrottle,)
     throttle_scope = "login"
+
+    def get_permissions(self) -> list[BasePermission]:
+        return [AllowAny()]
 
     @login_schema
     def post(self, request: Request, *args: object, **kwargs: object) -> Response:
@@ -22,7 +24,6 @@ class LoginView(TokenObtainPairView):
 
 
 class RefreshView(TokenRefreshView):
-
     @refresh_schema
     def post(self, request: Request, *args: object, **kwargs: object) -> Response:
         return super().post(request, *args, **kwargs)

@@ -75,6 +75,9 @@ class ExpenseListCreateView(APIView):
 
     def post(self, request: Request) -> Response:
         actor = _get_actor(request)
+        if actor.center is None or actor.center_id is None:
+            raise PermissionDenied("Foydalanuvchi markazga biriktirilmagan.")
+
         serializer = ExpenseCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
@@ -85,7 +88,9 @@ class ExpenseListCreateView(APIView):
         )
         branch: Branch | None = None
         if branch_id is not None:
-            branch = Branch.objects.filter(id=branch_id, center=actor.center).first()
+            branch = Branch.objects.filter(
+                id=branch_id, center_id=actor.center_id
+            ).first()
             if branch is None:
                 raise ValidationError({"branch_id": "Filial topilmadi."})
 
@@ -112,6 +117,8 @@ class ExpenseDeleteView(APIView):
         actor = _get_actor(request)
         qs = Expense.objects.filter(id=expense_id, center=actor.center)
         if actor.role != UserRole.DIRECTOR:
+            if actor.branch_id is None:
+                raise NotFound("Xarajat topilmadi.")
             qs = qs.filter(branch_id=actor.branch_id)
         expense = qs.first()
         if expense is None:

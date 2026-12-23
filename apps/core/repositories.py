@@ -1,11 +1,9 @@
 import uuid
-from typing import Any, TypeVar
+from typing import Any
 
 from django.db import connection, models
 from django.db.models.query import QuerySet
 from django.db.utils import DatabaseError, OperationalError
-
-T = TypeVar("T", bound=models.Model)
 
 
 class HealthRepository:
@@ -22,13 +20,13 @@ class BaseRepository[T: models.Model]:
     model: type[T]
 
     def get_by_id(self, id: uuid.UUID) -> T | None:
-        return self.model.objects.filter(id=id).first()
+        return self.model._default_manager.filter(id=id).first()
 
     def list_all(self) -> QuerySet[T]:
-        return self.model.objects.all()
+        return self.model._default_manager.all()
 
     def create(self, **kwargs: Any) -> T:
-        return self.model.objects.create(**kwargs)
+        return self.model._default_manager.create(**kwargs)
 
     def update(self, instance: T, **kwargs: Any) -> T:
         for attr, value in kwargs.items():
