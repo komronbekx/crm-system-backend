@@ -49,6 +49,7 @@ class AiChatView(APIView):
             message=data["message"],
             branch_id=data.get("branch_id"),
             history=data.get("history", []),
+            lang=data.get("lang", "uz"),
         )
         return Response({"reply": reply}, status=status.HTTP_200_OK)
 
@@ -69,6 +70,7 @@ class AiDashboardInsightsView(APIView):
         summary = generate_dashboard_insights(
             actor=actor,
             branch_id=serializer.validated_data.get("branch_id"),
+            lang=serializer.validated_data.get("lang", "uz"),
         )
         return Response({"summary": summary}, status=status.HTTP_200_OK)
 
@@ -96,5 +98,6 @@ class AiGenerateMessageView(APIView):
             recipient_name=data["recipient_name"],
             context_text=data.get("context_text", ""),
             tone=data["tone"],
+            lang=data.get("lang", "uz"),
         )
         return Response({"message": message}, status=status.HTTP_200_OK)

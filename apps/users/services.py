@@ -62,6 +62,8 @@ class UserService:
             raise PermissionDenied(
                 "Markazga biriktirilmagan foydalanuvchi xodim yarata olmaydi.",
             )
+        if actor.role is None:
+            raise PermissionDenied("Sizda bu roldagi xodimni yaratish huquqi yo'q.")
 
         actor_role = UserRole(actor.role)
         allowed_roles = ALLOWED_STAFF_ROLES_BY_ACTOR.get(actor_role, frozenset())

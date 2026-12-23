@@ -17,7 +17,7 @@ SYSTEM_GUIDE = """
 Sen EduAI — EduCRM o'quv markazi boshqaruv tizimining rasmiy aqlli yordamchisisisan (
 HEMIS AI uslubida).
 Qoidalar:
-- Faqat o'zbek tilida, aniq, samimiy va lo'nda javob ber.
+- FAniq, samimiy va lo'nda javob ber.
 - Faqat senga berilgan JSON kontekstdagi real ma'lumotlardan foydalan. Ma'lumot 
 bo'lmasa, o'ylab topma.
 - Telefon raqamlar va parollarni hech qachon ko'rsatma.
@@ -53,6 +53,9 @@ def _build_role_context(actor: CustomUser, branch_id: UUID | None) -> dict[str, 
         if effective_branch_id
         else "Barcha filiallar",
     }
+
+    if center is None or actor.center_id is None:
+        return context
 
     if actor.role in (UserRole.DIRECTOR, UserRole.ADMIN, UserRole.ACCOUNTANT):
         analytics = get_dashboard_analytics(
@@ -100,7 +103,7 @@ def _build_role_context(actor: CustomUser, branch_id: UUID | None) -> dict[str, 
                 "title": g.title,
                 "course": g.course.title if g.course_id else None,
                 "teacher": g.teacher.full_name if g.teacher_id else None,
-                "branch": g.branch.name if g.branch_id else None,
+                "branch": g.branch.name if g.branch is not None else None,
                 "active_students": g.active_students,
             }
             for g in groups_qs.order_by("title")[:30]
@@ -191,18 +194,16 @@ def _build_role_context(actor: CustomUser, branch_id: UUID | None) -> dict[str, 
             {
                 "title": g.title,
                 "course": g.course.title if g.course_id else None,
-                "branch": g.branch.name if g.branch_id else None,
+                "branch": g.branch.name if g.branch is not None else None,
                 "active_students": g.active_students,
             }
             for g in groups_qs[:20]
         ]
-        context["active_students"] = (
-            Enrollment.objects.filter(
-                center=center,
-                group__teacher=actor,
-                status=EnrollmentStatus.ACTIVE,
-            ).count()
-        )
+        context["active_students"] = Enrollment.objects.filter(
+            center=center,
+            group__teacher=actor,
+            status=EnrollmentStatus.ACTIVE,
+        ).count()
         return context
 
     if actor.role == UserRole.STUDENT:
@@ -250,16 +251,26 @@ def _build_role_context(actor: CustomUser, branch_id: UUID | None) -> dict[str, 
     return context
 
 
+LANG_INSTRUCTIONS: dict[str, str] = {
+    "uz": "Faqat o'zbek tilida (lotin alifbosida) javob ber.",
+    "ru": "Отвечай только на русском языке.",
+    "en": "Respond only in English.",
+}
+
+
 def answer_assistant_chat(
     *,
     actor: CustomUser,
     message: str,
     branch_id: UUID | None = None,
     history: list[dict[str, str]] | None = None,
+    lang: str = "uz",
 ) -> str:
     context = _build_role_context(actor, branch_id)
+    lang_rule = LANG_INSTRUCTIONS.get(lang, LANG_INSTRUCTIONS["uz"])
     system_instruction = (
         f"{SYSTEM_GUIDE}\n\n"
+        f"Til qoidasi / Language rule: {lang_rule}\n\n"
         f"Foydalanuvchiga ruxsat etilgan joriy ma'lumotlar (JSON):\n"
         f"{json.dumps(context, ensure_ascii=False, default=str)}"
     )

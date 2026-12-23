@@ -13,6 +13,19 @@ from apps.leads.models import Lead, LeadStatus
 from apps.users.models import CustomUser
 
 
+def _parse_optional_uuid(value: object, field_name: str) -> UUID | None:
+    if value is None or value == "":
+        return None
+    if isinstance(value, UUID):
+        return value
+    if isinstance(value, str):
+        try:
+            return UUID(value)
+        except ValueError as exc:
+            raise ValidationError({field_name: f"Noto'g'ri {field_name}."}) from exc
+    raise ValidationError({field_name: f"Noto'g'ri {field_name}."})
+
+
 def list_leads(
     *,
     actor: CustomUser,
@@ -48,7 +61,8 @@ def get_lead(*, actor: CustomUser, lead_id: UUID) -> Lead:
         requested_branch_id=None,
     )
     qs = Lead.objects.filter(id=lead_id, center_id=center_id).select_related(
-        "course", "branch",
+        "course",
+        "branch",
     )
     if effective_branch_id is not None:
         qs = qs.filter(branch_id=effective_branch_id)
@@ -60,14 +74,15 @@ def get_lead(*, actor: CustomUser, lead_id: UUID) -> Lead:
 
 def create_lead(*, actor: CustomUser, data: dict[str, object]) -> Lead:
     center_id = require_center_id(actor)
+    requested_branch_id = _parse_optional_uuid(data.get("branch_id"), "branch_id")
     effective_branch_id = resolve_effective_branch_id(
         actor=actor,
-        requested_branch_id=data.get("branch_id"),  # type: ignore[arg-type]
+        requested_branch_id=requested_branch_id,
     )
-    course_id = data.get("course_id")
+    course_id = _parse_optional_uuid(data.get("course_id"), "course_id")
     if (
-            course_id is not None
-            and not Course.objects.filter(id=course_id, center_id=center_id).exists()
+        course_id is not None
+        and not Course.objects.filter(id=course_id, center_id=center_id).exists()
     ):
         raise ValidationError({"course_id": "Kurs topilmadi."})
 
@@ -102,19 +117,21 @@ def update_lead(
     if "note" in data:
         lead.note = str(data["note"])
     if "course_id" in data:
-        course_id = data["course_id"]
+        course_id = _parse_optional_uuid(data["course_id"], "course_id")
         if (
-                course_id is not None
-                and not Course.objects.filter(
-            id=course_id, center_id=lead.center_id,
-        ).exists()
+            course_id is not None
+            and not Course.objects.filter(
+                id=course_id,
+                center_id=lead.center_id,
+            ).exists()
         ):
             raise ValidationError({"course_id": "Kurs topilmadi."})
         lead.course_id = course_id
     if "branch_id" in data and data["branch_id"] is not None:
+        requested_branch_id = _parse_optional_uuid(data["branch_id"], "branch_id")
         lead.branch_id = resolve_effective_branch_id(
             actor=actor,
-            requested_branch_id=data["branch_id"],  # type: ignore[arg-type]
+            requested_branch_id=requested_branch_id,
         )
     lead.save()
     return Lead.objects.select_related("course", "branch").get(id=lead.id)
