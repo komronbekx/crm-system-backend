@@ -6,15 +6,35 @@ class EnvSettings(BaseSettings):
     DEBUG: bool = False
     SECRET_KEY: SecretStr
     ALLOWED_HOSTS: list[str] = ["localhost", "127.0.0.1"]
+    CORS_ALLOWED_ORIGINS: list[str] = [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ]
+    CSRF_TRUSTED_ORIGINS: list[str] = [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ]
+    SECURE_SSL_REDIRECT: bool = True
+    SECURE_HSTS_SECONDS: int = 31_536_000
+
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-3.5-flash-lite"
+
     DB_NAME: str
     DB_USER: str
     DB_PASSWORD: SecretStr
     DB_HOST: str
     DB_PORT: int = 5432
 
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
+    REDIS_URL: str = "redis://127.0.0.1:6379/0"
+    CELERY_BROKER_URL: str = "redis://127.0.0.1:6379/1"
+    CELERY_RESULT_BACKEND: str = "redis://127.0.0.1:6379/2"
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
 
 
 env = EnvSettings()

@@ -14,6 +14,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq-dev \
     && rm -rf /var/lib/apt/lists/*
 
+# Xavfsiz non-root foydalanuvchi yaratish
+RUN groupadd --system appuser && useradd --system --gid appuser --create-home appuser
+
 # uv ni rasmiy image dan olish
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 
@@ -21,8 +24,10 @@ COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev
 
-# Loyiha kodini nusxalash
-COPY . .
+# Loyiha kodini nusxalash va egasini appuser ga berish
+COPY --chown=appuser:appuser . .
+
+USER appuser
 
 EXPOSE 8000
 
