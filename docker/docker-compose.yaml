@@ -3,16 +3,22 @@ services:
     image: postgres:16-alpine
     container_name: educrm_db
     restart: unless-stopped
-    environment:
-      POSTGRES_DB: ${DB_NAME:-crm_db}
-      POSTGRES_USER: ${DB_USER:-crm_user}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-crm_password}
+    env_file:
+      - ../.env
+    entrypoint:
+      - sh
+      - -c
+      - |
+        export POSTGRES_DB="$${DB_NAME:-crm_db}"
+        export POSTGRES_USER="$${DB_USER:-crm_user}"
+        export POSTGRES_PASSWORD="$${DB_PASSWORD:-crm_password}"
+        exec docker-entrypoint.sh postgres
     ports:
       - "${DB_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-crm_user} -d ${DB_NAME:-crm_db}"]
+      test: ["CMD-SHELL", "pg_isready -U $${DB_USER:-crm_user} -d $${DB_NAME:-crm_db}"]
       interval: 5s
       timeout: 5s
       retries: 5
