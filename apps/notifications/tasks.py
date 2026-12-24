@@ -38,21 +38,15 @@ def send_daily_debt_reminders() -> int:
         if student.user_id is None:
             continue
 
-        total_charged: Decimal = (
-            Charge.objects.filter(
-                enrollment__student_id=student.id,
-                center_id=student.center_id,
-            ).aggregate(total=Sum("amount"))["total"]
-            or Decimal("0")
-        )
-        total_paid: Decimal = (
-            Payment.objects.filter(
-                enrollment__student_id=student.id,
-                center_id=student.center_id,
-                status=PaymentStatus.ACTIVE,
-            ).aggregate(total=Sum("amount"))["total"]
-            or Decimal("0")
-        )
+        total_charged: Decimal = Charge.objects.filter(
+            enrollment__student_id=student.id,
+            center_id=student.center_id,
+        ).aggregate(total=Sum("amount"))["total"] or Decimal("0")
+        total_paid: Decimal = Payment.objects.filter(
+            enrollment__student_id=student.id,
+            center_id=student.center_id,
+            status=PaymentStatus.ACTIVE,
+        ).aggregate(total=Sum("amount"))["total"] or Decimal("0")
         debt = total_charged - total_paid
         if debt <= 0:
             continue
