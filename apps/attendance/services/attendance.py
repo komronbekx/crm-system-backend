@@ -4,10 +4,13 @@ from django.db.models import QuerySet
 from django.utils import timezone
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 
+from apps.academics.models import Student
 from apps.academics.repositories import EnrollmentRepository
 from apps.attendance.models import Attendance, AttendanceStatus, Lesson
 from apps.attendance.repositories import AttendanceRepository, LessonRepository
 from apps.attendance.services.common import require_center_id
+from apps.notifications.models import NotificationType
+from apps.notifications.services import notify_user
 from apps.users.models import CustomUser, UserRole
 
 
@@ -88,8 +91,48 @@ class AttendanceService:
                 }
             )
 
-        return self._attendance_repository.upsert_bulk(
+        absent_student_ids = [
+            student_id
+            for student_id, status in items
+            if status == AttendanceStatus.ABSENT_UNEXCUSED
+        ]
+        previously_absent_ids: set[UUID] = set()
+        if absent_student_ids:
+            previously_absent_ids = set(
+                Attendance.objects.filter(
+                    lesson_id=lesson.id,
+                    center_id=lesson.center_id,
+                    student_id__in=absent_student_ids,
+                    status=AttendanceStatus.ABSENT_UNEXCUSED,
+                ).values_list("student_id", flat=True)
+            )
+        newly_absent_ids = [
+            student_id
+            for student_id in absent_student_ids
+            if student_id not in previously_absent_ids
+        ]
+
+        records = self._attendance_repository.upsert_bulk(
             center_id=lesson.center_id,
             lesson_id=lesson.id,
             items=items,
         )
+
+        if newly_absent_ids:
+            students = Student.objects.filter(
+                id__in=newly_absent_ids,
+                center_id=lesson.center_id,
+                user_id__isnull=False,
+            ).only("id", "user_id")
+            for student in students:
+                if student.user_id is not None:
+                    notify_user(
+                        center_id=lesson.center_id,
+                        user_id=student.user_id,
+                        title="Darsga kelmaganingiz qayd etildi",
+                        message=f"{lesson.group.title} — {lesson.lesson_date}",
+                        notification_type=NotificationType.SYSTEM,
+                        link="/my-profile",
+                    )
+
+        return records

@@ -30,6 +30,7 @@ INSTALLED_APPS = [
     "apps.branches.apps.BranchesConfig",
     "apps.leads.apps.LeadsConfig",
     "apps.ai.apps.AiConfig",
+    "apps.notifications.apps.NotificationsConfig",
 ]
 
 MIDDLEWARE = [
