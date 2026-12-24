@@ -29,7 +29,6 @@ format:
 typecheck:
 	uv run mypy apps config
 
-# Docker buyruqlari
 up:
 	$(COMPOSE) up -d --build
 
