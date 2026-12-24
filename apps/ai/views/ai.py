@@ -4,6 +4,7 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.ai.serializers import (
@@ -31,6 +32,8 @@ def _get_actor(request: Request) -> CustomUser:
 
 class AiChatView(APIView):
     permission_classes = (IsAuthenticated,)
+    throttle_classes = (ScopedRateThrottle,)
+    throttle_scope = "ai"
 
     @extend_schema(
         tags=["AI"],
@@ -56,6 +59,8 @@ class AiChatView(APIView):
 
 class AiDashboardInsightsView(APIView):
     permission_classes = (IsReportViewer,)
+    throttle_classes = (ScopedRateThrottle,)
+    throttle_scope = "ai"
 
     @extend_schema(
         tags=["AI"],
@@ -77,6 +82,8 @@ class AiDashboardInsightsView(APIView):
 
 class AiGenerateMessageView(APIView):
     permission_classes = (IsAuthenticated,)
+    throttle_classes = (ScopedRateThrottle,)
+    throttle_scope = "ai"
 
     @extend_schema(
         tags=["AI"],
