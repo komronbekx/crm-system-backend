@@ -13,6 +13,8 @@ from apps.academics.repositories import (
 )
 from apps.academics.services.common import require_center_id
 from apps.branches.helpers import resolve_effective_branch_id
+from apps.notifications.models import NotificationType
+from apps.notifications.services import notify_user
 from apps.users.models import CustomUser, UserRole
 
 
@@ -117,7 +119,7 @@ class EnrollmentService:
         self._validate_discount(discount=discount, course_price=group.course.price)
         self._validate_dates(start_date=start_date, end_date=end_date)
 
-        return self._enrollment_repository.create_enrollment(
+        enrollment = self._enrollment_repository.create_enrollment(
             center_id=center_id,
             student_id=student_id,
             group_id=group_id,
@@ -127,6 +129,28 @@ class EnrollmentService:
             start_date=start_date,
             end_date=end_date,
         )
+
+        if group.teacher_id is not None and group.teacher_id != actor.id:
+            notify_user(
+                center_id=center_id,
+                user_id=group.teacher_id,
+                title="Guruhga yangi o'quvchi qo'shildi",
+                message=f"{student.full_name} → {group.title}",
+                notification_type=NotificationType.ENROLLMENT,
+                link=f"/groups/{group.id}",
+            )
+
+        if student.user_id is not None:
+            notify_user(
+                center_id=center_id,
+                user_id=student.user_id,
+                title="Siz guruhga qo'shildingiz",
+                message=group.title,
+                notification_type=NotificationType.ENROLLMENT,
+                link="/my-profile",
+            )
+
+        return enrollment
 
     def update_enrollment(
         self,

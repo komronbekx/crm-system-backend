@@ -10,7 +10,9 @@ from apps.academics.models import Course, Enrollment, EnrollmentStatus, Group, S
 from apps.academics.services.common import require_center_id
 from apps.branches.helpers import resolve_effective_branch_id
 from apps.leads.models import Lead, LeadStatus
-from apps.users.models import CustomUser
+from apps.notifications.models import NotificationType
+from apps.notifications.services import notify_roles, notify_user
+from apps.users.models import CustomUser, UserRole
 
 
 def _parse_optional_uuid(value: object, field_name: str) -> UUID | None:
@@ -96,6 +98,18 @@ def create_lead(*, actor: CustomUser, data: dict[str, object]) -> Lead:
         course_id=course_id,
         note=str(data.get("note", "")),
     )
+
+    notify_roles(
+        center_id=center_id,
+        roles=(UserRole.DIRECTOR, UserRole.ADMIN),
+        title="Yangi lid qo'shildi",
+        message=f"{lead.full_name} ({lead.phone_number})",
+        notification_type=NotificationType.LEAD,
+        link="/leads",
+        branch_id=lead.branch_id,
+        exclude_user_id=actor.id,
+    )
+
     return Lead.objects.select_related("course", "branch").get(id=lead.id)
 
 
@@ -158,6 +172,7 @@ def convert_lead_to_student(
         phone_number=lead.phone_number,
     )
 
+    group: Group | None = None
     if group_id is not None:
         group = Group.objects.filter(id=group_id, center_id=lead.center_id).first()
         if group is None:
@@ -175,4 +190,34 @@ def convert_lead_to_student(
     lead.converted_student = student
     lead.status = LeadStatus.ENROLLED
     lead.save(update_fields=["converted_student", "status"])
+
+    notify_roles(
+        center_id=lead.center_id,
+        roles=(UserRole.DIRECTOR, UserRole.ADMIN),
+        title="Lid o'quvchiga aylandi",
+        message=(
+            f"{student.full_name} → {group.title}"
+            if group is not None
+            else student.full_name
+        ),
+        notification_type=NotificationType.ENROLLMENT,
+        link=f"/students/{student.id}",
+        branch_id=lead.branch_id,
+        exclude_user_id=actor.id,
+    )
+
+    if (
+        group is not None
+        and group.teacher_id is not None
+        and group.teacher_id != actor.id
+    ):
+        notify_user(
+            center_id=lead.center_id,
+            user_id=group.teacher_id,
+            title="Guruhga yangi o'quvchi qo'shildi",
+            message=f"{student.full_name} → {group.title}",
+            notification_type=NotificationType.ENROLLMENT,
+            link=f"/groups/{group.id}",
+        )
+
     return Lead.objects.select_related("course", "branch").get(id=lead.id)
