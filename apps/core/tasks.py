@@ -10,7 +10,8 @@ from apps.attendance.models.lesson import Lesson
 from apps.branches.models import Branch
 from apps.finance.models import Charge, Payment
 from apps.leads.models import Lead
-from apps.users.models.center import Center
+from apps.notifications.models import Notification
+from apps.users.models import Center, CustomUser
 
 
 @shared_task
@@ -27,6 +28,7 @@ def cleanup_expired_demo_centers(hours: int = 24) -> int:
         return 0
 
     with transaction.atomic():
+        Notification.objects.filter(center_id__in=expired_ids).delete()
         Attendance.objects.filter(center_id__in=expired_ids).delete()
         Lesson.objects.filter(center_id__in=expired_ids).delete()
         Payment.objects.filter(center_id__in=expired_ids).delete()
@@ -36,6 +38,7 @@ def cleanup_expired_demo_centers(hours: int = 24) -> int:
         Student.objects.filter(center_id__in=expired_ids).delete()
         Group.objects.filter(center_id__in=expired_ids).delete()
         Course.objects.filter(center_id__in=expired_ids).delete()
+        CustomUser.objects.filter(center_id__in=expired_ids).delete()
         Branch.objects.filter(center_id__in=expired_ids).delete()
         deleted_count, _ = Center.objects.filter(id__in=expired_ids).delete()
 
