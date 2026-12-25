@@ -109,6 +109,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.notifications.tasks.send_daily_debt_reminders",
         "schedule": crontab(hour=9, minute=0),
     },
+    "cleanup-expired-demo-centers": {
+        "task": "apps.core.tasks.cleanup_expired_demo_centers",
+        "schedule": crontab(minute=0),  # har soatda bir marta
+    },
 }
 
 AUTH_PASSWORD_VALIDATORS = [
@@ -153,6 +157,8 @@ REST_FRAMEWORK = {
         "user": "120/min",
         "login": "5/min",
         "ai": "15/min",
+        "demo_request": "5/min",
+        "demo_login": "10/min",
     },
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }
@@ -199,3 +205,8 @@ UNFOLD = {
         "show_all_applications": True,
     },
 }
+
+TELEGRAM_BOT_TOKEN = env.TELEGRAM_BOT_TOKEN
+TELEGRAM_ADMIN_CHAT_ID = env.TELEGRAM_ADMIN_CHAT_ID
+
+DEMO_USER_PHONE = env.DEMO_USER_PHONE

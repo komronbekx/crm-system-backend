@@ -17,8 +17,13 @@ class EnvSettings(BaseSettings):
     SECURE_SSL_REDIRECT: bool = True
     SECURE_HSTS_SECONDS: int = 31_536_000
 
+    TELEGRAM_BOT_TOKEN: str = ""
+    TELEGRAM_ADMIN_CHAT_ID: str = ""
+
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-3.5-flash-lite"
+
+    DEMO_USER_PHONE: str = "+998000000001"
 
     DB_NAME: str
     DB_USER: str

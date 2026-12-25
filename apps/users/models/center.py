@@ -16,5 +16,7 @@ class Center(BaseModel):
     address = models.TextField(blank=True)
     is_active = models.BooleanField(default=True)
 
+    is_demo = models.BooleanField(default=False, db_index=True)
+
     def __str__(self) -> str:
         return self.name
