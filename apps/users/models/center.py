@@ -1,9 +1,15 @@
+import secrets
 from datetime import date
+from typing import Any
 
 from django.db import models
 
 from apps.core.models import BaseModel
 from apps.core.validators import phone_validator
+
+
+def generate_lead_api_key() -> str:
+    return f"edu_{secrets.token_urlsafe(24)}"
 
 
 class PlanType(models.TextChoices):
@@ -61,6 +67,23 @@ class Center(BaseModel):
         db_index=True,
     )
     subscription_ends_at = models.DateField(blank=True, null=True)
+    lead_api_key = models.CharField(
+        max_length=64,
+        unique=True,
+        blank=True,
+        null=True,
+        db_index=True,
+    )
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        if not self.lead_api_key:
+            self.lead_api_key = generate_lead_api_key()
+        super().save(*args, **kwargs)
+
+    def rotate_lead_api_key(self) -> str:
+        self.lead_api_key = generate_lead_api_key()
+        self.save(update_fields=["lead_api_key"])
+        return self.lead_api_key
 
     def get_limit(self, resource: str) -> int | None:
         if self.is_demo and resource == "ai_requests":

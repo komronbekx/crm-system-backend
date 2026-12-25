@@ -20,6 +20,7 @@ class ChangePasswordSerializer(serializers.Serializer[dict[str, Any]]):
 class CenterSettingsSerializer(serializers.ModelSerializer[Center]):
     plan_display = serializers.CharField(source="get_plan_display", read_only=True)
     is_subscription_expired = serializers.BooleanField(read_only=True)
+    lead_api_key = serializers.SerializerMethodField()
     limits = serializers.SerializerMethodField()
 
     class Meta:
@@ -34,6 +35,7 @@ class CenterSettingsSerializer(serializers.ModelSerializer[Center]):
             "plan_display",
             "subscription_ends_at",
             "is_subscription_expired",
+            "lead_api_key",
             "limits",
         )
         read_only_fields = (
@@ -43,8 +45,14 @@ class CenterSettingsSerializer(serializers.ModelSerializer[Center]):
             "plan_display",
             "subscription_ends_at",
             "is_subscription_expired",
+            "lead_api_key",
             "limits",
         )
+
+    def get_lead_api_key(self, obj: Center) -> str:
+        if not obj.lead_api_key:
+            return obj.rotate_lead_api_key()
+        return obj.lead_api_key
 
     def get_limits(self, obj: Center) -> dict[str, dict[str, int | None]]:
         return {

@@ -63,6 +63,10 @@ class CenterSettingsView(APIView):
 
     def get(self, request: Request) -> Response:
         actor = get_actor(request)
+        if actor.role not in (UserRole.DIRECTOR, UserRole.ADMIN):
+            raise PermissionDenied(
+                "Faqat Direktor va Admin markaz sozlamalarini ko'ra oladi.",
+            )
         if actor.center is None:
             raise ValidationError({"detail": "O'quv markaz biriktirilmagan."})
         return Response(
