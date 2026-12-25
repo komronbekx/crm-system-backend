@@ -45,7 +45,9 @@ def test_director_core_get_endpoints_return_200(
     director = user_factory(center=center, branch=branch, role=UserRole.DIRECTOR)
 
     response = auth_client(director).get(url)
-    assert response.status_code == 200, f"{url} -> {response.status_code}: {response.data}"
+    assert response.status_code == 200, (
+        f"{url} -> {response.status_code}: {response.data}"
+    )
 
 
 def test_student_create_blocked_when_subscription_expired(
@@ -87,7 +89,9 @@ def test_student_me_profile_access_rules(
     student_factory(center=center, branch=branch, user=student_user, full_name="Ali")
 
     assert auth_client(director).get("/api/v1/students/me/profile/").status_code == 403
-    assert auth_client(student_user).get("/api/v1/students/me/profile/").status_code == 200
+    assert (
+        auth_client(student_user).get("/api/v1/students/me/profile/").status_code == 200
+    )
 
 
 def test_leads_are_tenant_isolated(

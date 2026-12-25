@@ -76,7 +76,8 @@ class BranchListCreateView(GenericAPIView[Branch]):
             phone_number=data["phone_number"],
         )
         return Response(
-            BranchReadSerializer(branch).data, status=status.HTTP_201_CREATED,
+            BranchReadSerializer(branch).data,
+            status=status.HTTP_201_CREATED,
         )
 
 

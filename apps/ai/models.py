@@ -44,4 +44,6 @@ class AIUsageLog(models.Model):
         ]
 
     def __str__(self) -> str:
-        return f"{self.center_id} | {self.request_type} | {self.created_at:%Y-%m-%d %H:%M}"
+        return (
+            f"{self.center_id} | {self.request_type} | {self.created_at:%Y-%m-%d %H:%M}"
+        )

@@ -121,8 +121,11 @@ def test_send_daily_debt_reminders_is_idempotent(
 
     assert first_run == 1
     assert second_run == 0
-    assert Notification.objects.filter(
-        center_id=center.id,
-        user_id=student_user.id,
-        notification_type=NotificationType.DEBT,
-    ).count() == 1
+    assert (
+        Notification.objects.filter(
+            center_id=center.id,
+            user_id=student_user.id,
+            notification_type=NotificationType.DEBT,
+        ).count()
+        == 1
+    )

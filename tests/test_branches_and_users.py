@@ -112,7 +112,9 @@ def test_branches_and_staff_are_tenant_isolated(
 
     center_b = center_factory(name="Center B")
     branch_b = branch_factory(center=center_b, name="B Branch")
-    user_factory(center=center_b, branch=branch_b, role=UserRole.TEACHER, full_name="B Teacher")
+    user_factory(
+        center=center_b, branch=branch_b, role=UserRole.TEACHER, full_name="B Teacher"
+    )
 
     client = auth_client(director_a)
     branches_resp = client.get("/api/v1/branches/")
