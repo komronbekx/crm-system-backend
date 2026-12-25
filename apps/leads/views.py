@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.academics.permissions import IsDirectorOrAdminOrReadOnly
+from apps.core.limits import ensure_center_limit
 from apps.leads.models import Lead
 from apps.leads.serializers import (
     LeadConvertSerializer,
@@ -105,10 +106,14 @@ class LeadConvertView(APIView):
     )
     def post(self, request: Request, lead_id: UUID) -> Response:
         actor = _get_actor(request)
+        if actor.center is None:
+            raise PermissionDenied("Foydalanuvchi o'quv markazga biriktirilmagan.")
+
         serializer = LeadConvertSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
+        ensure_center_limit(actor.center, "students")
         lead = convert_lead_to_student(
             actor=actor,
             lead_id=lead_id,

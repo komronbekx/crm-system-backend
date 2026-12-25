@@ -7,6 +7,8 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from apps.ai.limits import ensure_ai_limit, record_ai_usage
+from apps.ai.models import AIRequestType
 from apps.ai.serializers import (
     AiChatRequestSerializer,
     AiChatResponseSerializer,
@@ -21,13 +23,19 @@ from apps.ai.services import (
     generate_outreach_message,
 )
 from apps.reports.permissions import IsReportViewer
-from apps.users.models import CustomUser, UserRole
+from apps.users.models import Center, CustomUser, UserRole
 
 
 def _get_actor(request: Request) -> CustomUser:
     if not isinstance(request.user, CustomUser):
         raise PermissionDenied("Autentifikatsiya talab qilinadi.")
     return request.user
+
+
+def _require_center(actor: CustomUser) -> Center:
+    if actor.center is None:
+        raise PermissionDenied("Foydalanuvchi o'quv markazga biriktirilmagan.")
+    return actor.center
 
 
 class AiChatView(APIView):
@@ -43,10 +51,12 @@ class AiChatView(APIView):
     )
     def post(self, request: Request) -> Response:
         actor = _get_actor(request)
+        center = _require_center(actor)
         serializer = AiChatRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
+        ensure_ai_limit(center)
         reply = answer_assistant_chat(
             actor=actor,
             message=data["message"],
@@ -54,6 +64,7 @@ class AiChatView(APIView):
             history=data.get("history", []),
             lang=data.get("lang", "uz"),
         )
+        record_ai_usage(center=center, user=actor, request_type=AIRequestType.CHAT)
         return Response({"reply": reply}, status=status.HTTP_200_OK)
 
 
@@ -70,12 +81,20 @@ class AiDashboardInsightsView(APIView):
     )
     def post(self, request: Request) -> Response:
         actor = _get_actor(request)
+        center = _require_center(actor)
         serializer = AiDashboardInsightsRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+
+        ensure_ai_limit(center)
         summary = generate_dashboard_insights(
             actor=actor,
             branch_id=serializer.validated_data.get("branch_id"),
             lang=serializer.validated_data.get("lang", "uz"),
+        )
+        record_ai_usage(
+            center=center,
+            user=actor,
+            request_type=AIRequestType.DASHBOARD_INSIGHTS,
         )
         return Response({"summary": summary}, status=status.HTTP_200_OK)
 
@@ -95,16 +114,23 @@ class AiGenerateMessageView(APIView):
         actor = _get_actor(request)
         if actor.role not in (UserRole.DIRECTOR, UserRole.ADMIN, UserRole.ACCOUNTANT):
             raise PermissionDenied("Bu amalga ruxsatingiz yo'q.")
+        center = _require_center(actor)
 
         serializer = AiGenerateMessageRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
+        ensure_ai_limit(center)
         message = generate_outreach_message(
             message_type=data["message_type"],
             recipient_name=data["recipient_name"],
             context_text=data.get("context_text", ""),
             tone=data["tone"],
             lang=data.get("lang", "uz"),
+        )
+        record_ai_usage(
+            center=center,
+            user=actor,
+            request_type=AIRequestType.GENERATE_MESSAGE,
         )
         return Response({"message": message}, status=status.HTTP_200_OK)

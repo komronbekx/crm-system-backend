@@ -2,7 +2,10 @@ from typing import Any
 
 from rest_framework import serializers
 
-from apps.users.models import Center
+from apps.academics.models import Student
+from apps.ai.limits import get_monthly_ai_usage
+from apps.branches.models import Branch
+from apps.users.models import Center, CustomUser
 
 
 class ProfileUpdateSerializer(serializers.Serializer[dict[str, Any]]):
@@ -15,7 +18,52 @@ class ChangePasswordSerializer(serializers.Serializer[dict[str, Any]]):
 
 
 class CenterSettingsSerializer(serializers.ModelSerializer[Center]):
+    plan_display = serializers.CharField(source="get_plan_display", read_only=True)
+    is_subscription_expired = serializers.BooleanField(read_only=True)
+    limits = serializers.SerializerMethodField()
+
     class Meta:
         model = Center
-        fields = ("id", "name", "phone_number", "address")
-        read_only_fields = ("id",)
+        fields = (
+            "id",
+            "name",
+            "phone_number",
+            "address",
+            "is_demo",
+            "plan",
+            "plan_display",
+            "subscription_ends_at",
+            "is_subscription_expired",
+            "limits",
+        )
+        read_only_fields = (
+            "id",
+            "is_demo",
+            "plan",
+            "plan_display",
+            "subscription_ends_at",
+            "is_subscription_expired",
+            "limits",
+        )
+
+    def get_limits(self, obj: Center) -> dict[str, dict[str, int | None]]:
+        return {
+            "branches": {
+                "used": Branch.objects.filter(center_id=obj.id, is_active=True).count(),
+                "limit": obj.get_limit("branches"),
+            },
+            "students": {
+                "used": Student.objects.filter(center_id=obj.id).count(),
+                "limit": obj.get_limit("students"),
+            },
+            "staff": {
+                "used": CustomUser.objects.filter(center_id=obj.id, is_active=True)
+                .exclude(role="STUDENT")
+                .count(),
+                "limit": obj.get_limit("staff"),
+            },
+            "ai_requests": {
+                "used": get_monthly_ai_usage(obj),
+                "limit": obj.get_limit("ai_requests"),
+            },
+        }

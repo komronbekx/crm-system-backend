@@ -12,7 +12,7 @@ from apps.attendance.models.lesson import Lesson
 from apps.branches.models import Branch
 from apps.finance.models import Charge, Payment
 from apps.leads.models import Lead
-from apps.users.models.center import Center
+from apps.users.models.center import Center, PlanType
 
 
 def _resolve_choice(model: type[Any], field_name: str, preferred: str) -> str:
@@ -53,7 +53,11 @@ def create_demo_workspace() -> Any:
     excused_status = _resolve_choice(Attendance, "status", "absent_excused")
     unexcused_status = _resolve_choice(Attendance, "status", "absent_unexcused")
 
-    center = Center.objects.create(name=f"Demo Academy #{tag.upper()}", is_demo=True)
+    center = Center.objects.create(
+        name=f"Demo Academy #{tag.upper()}",
+        is_demo=True,
+        plan=PlanType.PRO,
+    )
 
     main_branch = Branch.objects.create(
         center_id=center.id,
