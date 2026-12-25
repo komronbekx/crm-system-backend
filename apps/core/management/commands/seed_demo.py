@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import date, time, timedelta
 from decimal import Decimal
 from typing import Any
 from uuid import uuid4
@@ -7,6 +7,8 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 
 from apps.academics.models import Course, Enrollment, Group, Student
+from apps.attendance.models.attendance import Attendance
+from apps.attendance.models.lesson import Lesson
 from apps.branches.models import Branch
 from apps.finance.models import Charge, Payment
 from apps.leads.models import Lead
@@ -46,6 +48,10 @@ def create_demo_workspace() -> Any:
     cash_type = _resolve_choice(Payment, "payment_type", "cash")
     card_type = _resolve_choice(Payment, "payment_type", "card")
     active_payment = _resolve_choice(Payment, "status", "active")
+
+    present_status = _resolve_choice(Attendance, "status", "present")
+    excused_status = _resolve_choice(Attendance, "status", "absent_excused")
+    unexcused_status = _resolve_choice(Attendance, "status", "absent_unexcused")
 
     center = Center.objects.create(name=f"Demo Academy #{tag.upper()}", is_demo=True)
 
@@ -145,6 +151,8 @@ def create_demo_workspace() -> Any:
         "Farruh Qo'chqorov",
     ]
 
+    group_students: dict[Any, list[Student]] = {g.id: [] for g in groups}
+
     for idx, full_name in enumerate(names):
         group = groups[idx % len(groups)]
         student = Student.objects.create(
@@ -153,6 +161,8 @@ def create_demo_workspace() -> Any:
             full_name=full_name,
             phone_number=f"+99890{(num + idx) % 10000000:07d}",
         )
+        group_students[group.id].append(student)
+
         months = 4 - (idx % 2)
         enrollment = Enrollment.objects.create(
             center=center,
@@ -185,6 +195,44 @@ def create_demo_workspace() -> Any:
                 payment_date=min(m_date + timedelta(days=4 + (idx % 10)), today),
                 status=active_payment,
             )
+
+    # Sample lessons & attendance (4 past, 1 today, 1 upcoming per group)
+    group_times = [
+        (time(9, 0), time(10, 30)),
+        (time(14, 0), time(16, 0)),
+        (time(18, 0), time(20, 0)),
+    ]
+    day_offsets = [-9, -7, -4, -2, 0, 2]
+
+    for g_idx, group in enumerate(groups):
+        start_t, end_t = group_times[g_idx % len(group_times)]
+        students_in_group = group_students[group.id]
+
+        for l_idx, offset in enumerate(day_offsets):
+            lesson = Lesson.objects.create(
+                center=center,
+                group=group,
+                lesson_date=today + timedelta(days=offset),
+                start_time=start_t,
+                end_time=end_t,
+            )
+            # Mark attendance for past lessons (keeps today/upcoming ready to demo)
+            if offset < 0:
+                for s_idx, student in enumerate(students_in_group):
+                    pattern = (g_idx + l_idx + s_idx) % 10
+                    if pattern == 0:
+                        att_status = unexcused_status
+                    elif pattern == 4:
+                        att_status = excused_status
+                    else:
+                        att_status = present_status
+
+                    Attendance.objects.create(
+                        center=center,
+                        student=student,
+                        lesson=lesson,
+                        status=att_status,
+                    )
 
     lead_specs = [
         (
