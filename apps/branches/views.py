@@ -23,6 +23,7 @@ from apps.branches.serializers import (
     BranchUpdateSerializer,
 )
 from apps.branches.services import BranchService
+from apps.core.limits import ensure_center_limit
 from apps.users.models import CustomUser
 
 
@@ -54,7 +55,7 @@ class BranchListCreateView(GenericAPIView[Branch]):
         page = self.paginate_queryset(queryset)
         if page is not None:
             return self.get_paginated_response(
-                BranchReadSerializer(page, many=True).data
+                BranchReadSerializer(page, many=True).data,
             )
         return Response(BranchReadSerializer(queryset, many=True).data)
 
@@ -65,6 +66,9 @@ class BranchListCreateView(GenericAPIView[Branch]):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
+        if actor.center is not None:
+            ensure_center_limit(actor.center, "branches")
+
         branch = _get_branch_service().create_branch(
             actor=actor,
             name=data["name"],
@@ -72,7 +76,7 @@ class BranchListCreateView(GenericAPIView[Branch]):
             phone_number=data["phone_number"],
         )
         return Response(
-            BranchReadSerializer(branch).data, status=status.HTTP_201_CREATED
+            BranchReadSerializer(branch).data, status=status.HTTP_201_CREATED,
         )
 
 

@@ -3,6 +3,7 @@ from rest_framework.generics import GenericAPIView
 from rest_framework.request import Request
 from rest_framework.response import Response
 
+from apps.core.limits import ensure_center_limit
 from apps.users.containers import get_user_service
 from apps.users.models import CustomUser, UserRole
 from apps.users.permissions import IsDirectorOrAdmin
@@ -46,6 +47,9 @@ class StaffListCreateView(GenericAPIView[CustomUser]):
         input_serializer = StaffCreateSerializer(data=request.data)
         input_serializer.is_valid(raise_exception=True)
         data = input_serializer.validated_data
+
+        if actor.center is not None:
+            ensure_center_limit(actor.center, "staff")
 
         staff = get_user_service().create_staff_member(
             actor=actor,

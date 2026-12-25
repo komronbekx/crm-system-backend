@@ -25,8 +25,10 @@ RUN uv sync --frozen --no-dev
 # Loyiha kodini nusxalash va egasini appuser ga berish
 COPY --chown=appuser:appuser . .
 
+RUN mkdir -p /app/staticfiles && chown -R appuser:appuser /app/staticfiles
+
 USER appuser
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "python manage.py migrate --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3"]
+CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py collectstatic --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3 --threads 2 --timeout 60"]
