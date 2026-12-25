@@ -32,6 +32,7 @@ from apps.academics.services.student_profile import (
     get_student_profile,
 )
 from apps.academics.views.base import get_actor
+from apps.core.limits import ensure_center_limit
 from apps.users.models import UserRole
 
 
@@ -64,6 +65,9 @@ class StudentListCreateView(GenericAPIView[Student]):
         serializer = StudentWriteSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
+
+        if actor.center is not None:
+            ensure_center_limit(actor.center, "students")
 
         student = get_student_service().create_student(
             actor=actor,
