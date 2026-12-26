@@ -1,5 +1,7 @@
+from datetime import date
 from uuid import UUID
 
+from django.db.models import Q
 from django.http import HttpResponse
 from openpyxl import Workbook
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -47,6 +49,29 @@ class PaymentExportView(APIView):
         )
         if effective_branch_id is not None:
             qs = qs.filter(enrollment__group__branch_id=effective_branch_id)
+
+        search = request.query_params.get("search", "").strip()
+        if search:
+            qs = qs.filter(
+                Q(enrollment__student__full_name__icontains=search)
+                | Q(enrollment__student__phone_number__icontains=search)
+            )
+
+        status_param = request.query_params.get("status", "").strip()
+        if status_param:
+            qs = qs.filter(status=status_param)
+
+        payment_type = request.query_params.get("payment_type", "").strip()
+        if payment_type:
+            qs = qs.filter(payment_type=payment_type)
+
+        date_from = request.query_params.get("date_from", "").strip()
+        if date_from:
+            qs = qs.filter(created_at__date__gte=date.fromisoformat(date_from))
+
+        date_to = request.query_params.get("date_to", "").strip()
+        if date_to:
+            qs = qs.filter(created_at__date__lte=date.fromisoformat(date_to))
 
         wb = Workbook()
         ws = wb.active
