@@ -1,3 +1,4 @@
+import secrets
 import uuid
 
 from django.db import models
@@ -28,6 +29,22 @@ class Student(models.Model):
         blank=True,
         related_name="student_profile",
     )
+    telegram_chat_id = models.BigIntegerField(
+        null=True,
+        blank=True,
+        db_index=True,
+    )
+    telegram_link_token = models.CharField(
+        max_length=64,
+        unique=True,
+        null=True,
+        blank=True,
+        db_index=True,
+    )
+    last_debt_reminder_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -36,3 +53,9 @@ class Student(models.Model):
 
     def __str__(self) -> str:
         return f"{self.full_name} ({self.phone_number})"
+
+    def ensure_telegram_link_token(self) -> str:
+        if not self.telegram_link_token:
+            self.telegram_link_token = secrets.token_urlsafe(24)
+            self.save(update_fields=["telegram_link_token"])
+        return self.telegram_link_token
