@@ -12,6 +12,10 @@ from apps.finance.views.expense import (
     ExpenseListCreateView,
     ProfitSummaryView,
 )
+from apps.finance.views.telegram_parent import (
+    TelegramParentWebhookView,
+    StudentTelegramLinkView,
+)
 
 urlpatterns = [
     path("charges/", ChargeListCreateView.as_view(), name="charges-list-create"),
@@ -30,4 +34,15 @@ urlpatterns = [
         name="expenses-delete",
     ),
     path("finance/profit/", ProfitSummaryView.as_view(), name="finance-profit"),
+    path(
+        "telegram/webhook/",
+        TelegramParentWebhookView.as_view(),
+        name="telegram-parent-webhook",
+    ),
+    path(
+        "students/<uuid:student_id>/telegram-link/",
+        StudentTelegramLinkView.as_view(),
+        name="student-telegram-link",
+    ),
+
 ]

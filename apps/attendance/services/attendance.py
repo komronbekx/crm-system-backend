@@ -1,5 +1,6 @@
 from uuid import UUID
 
+from django.db import transaction
 from django.db.models import QuerySet
 from django.utils import timezone
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
@@ -11,6 +12,7 @@ from apps.attendance.repositories import AttendanceRepository, LessonRepository
 from apps.attendance.services.common import require_center_id
 from apps.notifications.models import NotificationType
 from apps.notifications.services import notify_user
+from apps.notifications.tasks import send_absence_telegram_task
 from apps.users.models import CustomUser, UserRole
 
 
@@ -134,5 +136,14 @@ class AttendanceService:
                         notification_type=NotificationType.SYSTEM,
                         link="/my-profile",
                     )
+
+            lesson_id_str = str(lesson.id)
+            absent_id_strs = [str(student_id) for student_id in newly_absent_ids]
+            transaction.on_commit(
+                lambda: send_absence_telegram_task.delay(
+                    lesson_id_str,
+                    absent_id_strs,
+                )
+            )
 
         return records
