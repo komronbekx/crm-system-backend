@@ -2,6 +2,7 @@ from datetime import date
 from decimal import Decimal
 from uuid import UUID
 
+from django.db import transaction
 from django.db.models import QuerySet
 from rest_framework.exceptions import NotFound, ValidationError
 
@@ -12,6 +13,7 @@ from apps.finance.repositories import PaymentRepository
 from apps.finance.services.common import require_center_id
 from apps.notifications.models import NotificationType
 from apps.notifications.services import notify_roles
+from apps.notifications.tasks import send_payment_receipt_telegram_task
 from apps.users.models import CustomUser, UserRole
 
 
@@ -93,6 +95,12 @@ class PaymentService:
             branch_id=enrollment.group.branch_id,
             exclude_user_id=actor.id,
         )
+
+        if enrollment.student.telegram_chat_id is not None:
+            payment_id_str = str(payment.id)
+            transaction.on_commit(
+                lambda: send_payment_receipt_telegram_task.delay(payment_id_str)
+            )
 
         return payment
 
