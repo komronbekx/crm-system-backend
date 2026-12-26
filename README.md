@@ -1,4 +1,4 @@
-# EduCRM — Backend
+# Edulo — Backend
 
 O'quv markazlari uchun ko'p filialli (multi-tenant) CRM tizimining backend qismi. **Django**, **Django REST Framework** va **PostgreSQL** asosida modular monolith arxitekturada qurilgan.
 

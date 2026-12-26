@@ -182,8 +182,8 @@ SPECTACULAR_SETTINGS = {
 }
 
 UNFOLD = {
-    "SITE_TITLE": "EduCRM Admin",
-    "SITE_HEADER": "EduCRM",
+    "SITE_TITLE": "Edulo Admin",
+    "SITE_HEADER": "Edulo",
     "SITE_SUBHEADER": "O'quv markazi boshqaruv paneli",
     "SHOW_HISTORY": True,
     "SHOW_VIEW_ON_SITE": False,
