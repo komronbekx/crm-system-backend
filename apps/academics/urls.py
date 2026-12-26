@@ -14,6 +14,11 @@ from apps.academics.views import (
     StudentMyProfileView,
     StudentProfileView,
 )
+from apps.academics.views.student_excel import (
+    StudentExportView,
+    StudentImportTemplateView,
+    StudentImportView,
+)
 
 urlpatterns = [
     path("courses/", CourseListCreateView.as_view(), name="courses-list-create"),
@@ -60,4 +65,11 @@ urlpatterns = [
         GroupDetailInfoView.as_view(),
         name="group-detail-info",
     ),
+    path("students/export/", StudentExportView.as_view(), name="students-export"),
+    path(
+        "students/import/template/",
+        StudentImportTemplateView.as_view(),
+        name="students-import-template",
+    ),
+    path("students/import/", StudentImportView.as_view(), name="students-import"),
 ]
