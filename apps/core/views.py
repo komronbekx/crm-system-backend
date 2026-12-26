@@ -14,6 +14,7 @@ from apps.notifications.telegram import send_telegram_message
 from .container import get_health_service
 from .management.commands.seed_demo import create_demo_workspace
 from .schemas import get_health_schema
+from .serializers import DemoRequestSerializer
 
 
 class HealthResponseView(APIView):
@@ -24,20 +25,6 @@ class HealthResponseView(APIView):
         service = get_health_service()
         data, status_code = service.get_system_health()
         return Response(data, status=status_code)
-
-
-class DemoRequestSerializer(serializers.Serializer):
-    name = serializers.CharField(max_length=120)
-    center_name = serializers.CharField(max_length=150)
-    phone_number = serializers.CharField(max_length=20)
-    plan = serializers.CharField(max_length=50)
-
-    def validate_phone_number(self, value: str) -> str:
-        if not re.fullmatch(r"\+998\d{9}", value):
-            raise serializers.ValidationError(
-                "Telefon raqami +998XXXXXXXXX formatida bo'lishi kerak.",
-            )
-        return value
 
 
 class DemoRequestView(APIView):
@@ -51,13 +38,17 @@ class DemoRequestView(APIView):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
+        comment = data.get("comment", "").strip()
         text = (
-            "<b>🚀 Yangi EduCRM so'rovi!</b>\n\n"
+            "<b>🚀 Yangi Edulo so'rovi!</b>\n\n"
             f"<b>Ism:</b> {html.escape(data['name'])}\n"
             f"<b>Markaz:</b> {html.escape(data['center_name'])}\n"
             f"<b>Telefon:</b> {html.escape(data['phone_number'])}\n"
             f"<b>Tarif:</b> {html.escape(data['plan'])}"
         )
+        if comment:
+            text += f"\n<b>Izoh:</b> {html.escape(comment)}"
+
         send_telegram_message(text)
         return Response({"ok": True}, status=status.HTTP_201_CREATED)
 
