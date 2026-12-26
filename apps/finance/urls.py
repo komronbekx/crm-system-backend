@@ -12,6 +12,7 @@ from apps.finance.views.expense import (
     ExpenseListCreateView,
     ProfitSummaryView,
 )
+from apps.finance.views.payment_excel import PaymentExportView
 from apps.finance.views.telegram_parent import (
     StudentTelegramLinkView,
     TelegramParentWebhookView,
@@ -44,4 +45,5 @@ urlpatterns = [
         StudentTelegramLinkView.as_view(),
         name="student-telegram-link",
     ),
+    path("payments/export/", PaymentExportView.as_view(), name="payments-export"),
 ]
