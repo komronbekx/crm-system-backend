@@ -13,8 +13,8 @@ from apps.finance.views.expense import (
     ProfitSummaryView,
 )
 from apps.finance.views.telegram_parent import (
-    TelegramParentWebhookView,
     StudentTelegramLinkView,
+    TelegramParentWebhookView,
 )
 
 urlpatterns = [
@@ -44,5 +44,4 @@ urlpatterns = [
         StudentTelegramLinkView.as_view(),
         name="student-telegram-link",
     ),
-
 ]

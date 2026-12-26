@@ -32,9 +32,7 @@ def send_absence_telegram_task(lesson_id: str, student_ids: list[str]) -> int:
         return 0
 
     lesson = (
-        Lesson.objects.select_related("group", "center")
-        .filter(id=lesson_id)
-        .first()
+        Lesson.objects.select_related("group", "center").filter(id=lesson_id).first()
     )
     if lesson is None:
         return 0

@@ -33,9 +33,7 @@ class TelegramParentService:
 
     def send_message(self, chat_id: int, text: str) -> bool:
         if not self.is_configured:
-            logger.warning(
-                "TELEGRAM_PARENT_BOT_TOKEN sozlanmagan, xabar yuborilmadi."
-            )
+            logger.warning("TELEGRAM_PARENT_BOT_TOKEN sozlanmagan, xabar yuborilmadi.")
             return False
 
         url = f"https://api.telegram.org/bot{self._bot_token}/sendMessage"
