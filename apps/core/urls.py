@@ -13,4 +13,5 @@ urlpatterns = [
     path("leads/", include("apps.leads.urls")),
     path("ai/", include("apps.ai.urls")),
     path("notifications/", include("apps.notifications.urls")),
+    path("gamification/", include("apps.gamification.urls")),
 ]

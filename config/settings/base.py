@@ -34,6 +34,7 @@ INSTALLED_APPS = [
     "apps.leads.apps.LeadsConfig",
     "apps.ai.apps.AiConfig",
     "apps.notifications.apps.NotificationsConfig",
+    "apps.gamification.apps.GamificationConfig",
 ]
 
 MIDDLEWARE = [
