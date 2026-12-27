@@ -13,6 +13,12 @@ from apps.finance.views.expense import (
     ProfitSummaryView,
 )
 from apps.finance.views.payment_excel import PaymentExportView
+from apps.finance.views.salary import (
+    TeacherPayrollCalculateView,
+    TeacherPayrollListView,
+    TeacherPayrollPayView,
+    TeacherSalarySettingListUpsertView,
+)
 from apps.finance.views.telegram_parent import (
     StudentTelegramLinkView,
     TelegramParentWebhookView,
@@ -46,4 +52,24 @@ urlpatterns = [
         name="student-telegram-link",
     ),
     path("payments/export/", PaymentExportView.as_view(), name="payments-export"),
+    path(
+        "finance/salaries/settings/",
+        TeacherSalarySettingListUpsertView.as_view(),
+        name="salary-settings",
+    ),
+    path(
+        "finance/salaries/",
+        TeacherPayrollListView.as_view(),
+        name="salary-payrolls",
+    ),
+    path(
+        "finance/salaries/calculate/",
+        TeacherPayrollCalculateView.as_view(),
+        name="salary-calculate",
+    ),
+    path(
+        "finance/salaries/<uuid:payroll_id>/pay/",
+        TeacherPayrollPayView.as_view(),
+        name="salary-pay",
+    ),
 ]
