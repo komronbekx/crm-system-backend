@@ -119,7 +119,7 @@ CELERY_BEAT_SCHEDULE = {
 AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": "django.contrib.auth.password_validation"
-        ".UserAttributeSimilarityValidator",
+                ".UserAttributeSimilarityValidator",
     },
     {
         "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
@@ -212,3 +212,7 @@ TELEGRAM_BOT_TOKEN = env.TELEGRAM_BOT_TOKEN
 TELEGRAM_ADMIN_CHAT_ID = env.TELEGRAM_ADMIN_CHAT_ID
 
 DEMO_USER_PHONE = env.DEMO_USER_PHONE
+
+TELEGRAM_SUPPORT_BOT_TOKEN = os.getenv("TELEGRAM_SUPPORT_BOT_TOKEN", "")
+TELEGRAM_SUPPORT_GROUP_ID = int(os.getenv("TELEGRAM_SUPPORT_GROUP_ID", "0")) or None
+TELEGRAM_SUPPORT_WEBHOOK_SECRET = os.getenv("TELEGRAM_SUPPORT_WEBHOOK_SECRET", "")
