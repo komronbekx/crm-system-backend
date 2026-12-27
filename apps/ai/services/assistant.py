@@ -20,6 +20,12 @@ from apps.finance.models import (
     TeacherPayroll,
     TeacherSalarySetting,
 )
+from apps.gamification.models import PointTransaction
+from apps.gamification.services import (
+    get_current_month_start,
+    get_student_rank,
+    get_student_totals,
+)
 from apps.reports.services.analytics import get_dashboard_analytics
 from apps.users.models import CustomUser, UserRole
 
@@ -34,13 +40,13 @@ Asosiy qoidalar:
 - Tabiiy va insoniy tilda javob ber — qolipga tushgan ("Joriy holatga ko'ra...", 
 "Quyidagicha:") robot gaplarni ishlatma.
 - Hech qachon texnik JSON kalit nomlarini (`estimated_debt`, `top_debtors`, 
-`month_revenue`, `attendance_30d_pct` va hokazo) javobga qo'shma.
+`month_revenue`, `attendance_30d_pct`, `top_students_month` va hokazo) javobga qo'shma.
 - Faqat berilgan real ma'lumotlarga tayan, yo'q raqamni o'ylab topma. Agar ro'yxat 
 bo'sh bo'lsa yoki summa 0 bo'lsa, buni tabiiy ayt (masalan: "Hozircha qarzdor 
 o'quvchi yo'q — hamma to'lovini o'z vaqtida qilgan").
 - Summalarni chiroyli yoz: `.00` siz va bo'shliq bilan (masalan, `800 000 so'm`, 
 `0 so'm`).
-- Hech qachon LaTeX (`$...$`, `\%`, `\text{...}`) ishlatma — foiz va sonlarni oddiy matnda yoz (masalan: `50%`).
+- Hech qachon LaTeX (`$...$`, `\\%`, `\\text{...}`) ishlatma — foiz va sonlarni oddiy matnda yoz (masalan: `50%`).
 - Oddiy savolga qisqa va to'g'ri javob ber, chuqurroq tahlil so'ralsa esa raqamlar, 
 taqqoslashlar va 1-2 ta amaliy maslahat qo'sh.
 - Telefon raqamlar va parollarni hech qachon ko'rsatma.
@@ -71,9 +77,23 @@ def _pct(part: int | Decimal, total: int | Decimal) -> float:
     return round(float(part) / float(total) * 100, 1)
 
 
+def _format_top_points(qs_rows: Any) -> list[dict[str, Any]]:
+    result: list[dict[str, Any]] = []
+    for idx, row in enumerate(qs_rows, start=1):
+        result.append(
+            {
+                "rank": idx,
+                "student": str(row["student__full_name"]),
+                "points": int(row["total_points"] or 0),
+            },
+        )
+    return result
+
+
 def _build_role_context(actor: CustomUser, branch_id: UUID | None) -> dict[str, Any]:
     today = timezone.localdate()
     curr_start, curr_end, prev_start, prev_end = _month_bounds(today)
+    month_start_dt = get_current_month_start()
     thirty_days_ago = today - timedelta(days=30)
 
     effective_branch_id = (
@@ -245,6 +265,29 @@ def _build_role_context(actor: CustomUser, branch_id: UUID | None) -> dict[str, 
             for r in absent_students_rows
         ]
 
+        # Gamification / Points leaderboard (month + all-time)
+        points_qs = PointTransaction.objects.filter(center_id=actor.center_id)
+        if effective_branch_id is not None:
+            points_qs = points_qs.filter(student__branch_id=effective_branch_id)
+        points_month_qs = points_qs.filter(created_at__gte=month_start_dt)
+
+        top_points_month_rows = (
+            points_month_qs.values("student_id", "student__full_name")
+            .annotate(total_points=Sum("points"))
+            .order_by("-total_points", "student__full_name")[:10]
+        )
+        top_points_all_rows = (
+            points_qs.values("student_id", "student__full_name")
+            .annotate(total_points=Sum("points"))
+            .order_by("-total_points", "student__full_name")[:10]
+        )
+        total_points_month = int(
+            points_month_qs.aggregate(s=Sum("points"))["s"] or 0,
+        )
+        total_points_all = int(
+            points_qs.aggregate(s=Sum("points"))["s"] or 0,
+        )
+
         # Finance summary (all-time + current month vs previous month)
         total_charged = Charge.objects.filter(enrollment__in=enrollments_qs).aggregate(
             s=Sum("amount"),
@@ -371,6 +414,12 @@ def _build_role_context(actor: CustomUser, branch_id: UUID | None) -> dict[str, 
             "attendance_pct": _pct(overall_att_present, overall_att_total),
             "most_absent_students": at_risk_attendance,
         }
+        context["gamification"] = {
+            "total_points_awarded_month": total_points_month,
+            "total_points_awarded_all_time": total_points_all,
+            "top_students_month": _format_top_points(top_points_month_rows),
+            "top_students_all_time": _format_top_points(top_points_all_rows),
+        }
         context["staff"] = {
             "total": staff_qs.count(),
             "by_role": role_counts,
@@ -436,6 +485,22 @@ def _build_role_context(actor: CustomUser, branch_id: UUID | None) -> dict[str, 
                 row["cnt"],
             )
 
+        teacher_points_qs = PointTransaction.objects.filter(
+            center_id=actor.center_id,
+            group_id__in=group_ids,
+        )
+        teacher_top_month_rows = (
+            teacher_points_qs.filter(created_at__gte=month_start_dt)
+            .values("student_id", "student__full_name")
+            .annotate(total_points=Sum("points"))
+            .order_by("-total_points", "student__full_name")[:10]
+        )
+        teacher_top_all_rows = (
+            teacher_points_qs.values("student_id", "student__full_name")
+            .annotate(total_points=Sum("points"))
+            .order_by("-total_points", "student__full_name")[:10]
+        )
+
         context["teacher_groups"] = [
             {
                 "title": g.title,
@@ -450,6 +515,12 @@ def _build_role_context(actor: CustomUser, branch_id: UUID | None) -> dict[str, 
             }
             for g in groups_qs[:20]
         ]
+        context["teacher_top_students_month"] = _format_top_points(
+            teacher_top_month_rows,
+        )
+        context["teacher_top_students_all_time"] = _format_top_points(
+            teacher_top_all_rows,
+        )
         context["active_students"] = Enrollment.objects.filter(
             center=center,
             group__teacher=actor,
@@ -491,6 +562,20 @@ def _build_role_context(actor: CustomUser, branch_id: UUID | None) -> dict[str, 
                 student=student,
                 status=AttendanceStatus.PRESENT,
             ).count()
+            st_month_points, st_all_points = get_student_totals(
+                center_id=actor.center_id,
+                student_id=student.id,
+            )
+            st_month_rank = get_student_rank(
+                center_id=actor.center_id,
+                student_id=student.id,
+                period="month",
+            )
+            st_all_rank = get_student_rank(
+                center_id=actor.center_id,
+                student_id=student.id,
+                period="all",
+            )
             context["student_summary"] = {
                 "groups": [
                     {
@@ -506,6 +591,10 @@ def _build_role_context(actor: CustomUser, branch_id: UUID | None) -> dict[str, 
                 "attendance_total": att_total,
                 "attendance_present": att_present,
                 "attendance_pct": _pct(att_present, att_total),
+                "points_this_month": st_month_points,
+                "points_all_time": st_all_points,
+                "rank_this_month": st_month_rank,
+                "rank_all_time": st_all_rank,
             }
         return context
 
