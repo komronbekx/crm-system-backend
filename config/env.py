@@ -1,3 +1,5 @@
+import os
+
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -23,6 +25,15 @@ class EnvSettings(BaseSettings):
     TELEGRAM_PARENT_BOT_TOKEN: str = ""
     TELEGRAM_PARENT_BOT_USERNAME: str = ""
     TELEGRAM_WEBHOOK_SECRET: str = ""
+
+    TELEGRAM_SUPPORT_BOT_TOKEN: str = os.getenv("TELEGRAM_SUPPORT_BOT_TOKEN", "")
+    TELEGRAM_SUPPORT_GROUP_ID: int | None = (
+        int(os.getenv("TELEGRAM_SUPPORT_GROUP_ID", "0")) or None
+    )
+    TELEGRAM_SUPPORT_WEBHOOK_SECRET: str = os.getenv(
+        "TELEGRAM_SUPPORT_WEBHOOK_SECRET",
+        "",
+    )
 
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-3.5-flash-lite"

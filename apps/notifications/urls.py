@@ -6,7 +6,7 @@ from apps.notifications.views import (
     NotificationMarkAllReadView,
     NotificationMarkReadView,
     NotificationSendView,
-    NotificationUnreadCountView,
+    NotificationUnreadCountView, TelegramSupportWebhookView,
 )
 
 urlpatterns = [
@@ -36,4 +36,10 @@ urlpatterns = [
         NotificationMarkReadView.as_view(),
         name="notifications-mark-read",
     ),
+    path(
+        "telegram/support/webhook/",
+        TelegramSupportWebhookView.as_view(),
+        name="telegram-support-webhook",
+    ),
+
 ]
