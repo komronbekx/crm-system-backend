@@ -197,7 +197,7 @@ def _build_role_context(actor: CustomUser, branch_id: UUID | None) -> dict[str, 
         group_att_counts: dict[UUID, dict[str, int]] = defaultdict(dict)
         overall_att: dict[str, int] = defaultdict(int)
         for row in att_30d_qs.values("lesson__group_id", "status").annotate(
-                cnt=Count("id"),
+            cnt=Count("id"),
         ):
             gid = row["lesson__group_id"]
             st = str(row["status"])
@@ -430,7 +430,7 @@ def _build_role_context(actor: CustomUser, branch_id: UUID | None) -> dict[str, 
         )
         teacher_att_map: dict[UUID, dict[str, int]] = defaultdict(dict)
         for row in att_qs.values("lesson__group_id", "status").annotate(
-                cnt=Count("id"),
+            cnt=Count("id"),
         ):
             teacher_att_map[row["lesson__group_id"]][str(row["status"])] = int(
                 row["cnt"],
@@ -450,13 +450,11 @@ def _build_role_context(actor: CustomUser, branch_id: UUID | None) -> dict[str, 
             }
             for g in groups_qs[:20]
         ]
-        context["active_students"] = (
-            Enrollment.objects.filter(
-                center=center,
-                group__teacher=actor,
-                status=EnrollmentStatus.ACTIVE,
-            ).count()
-        )
+        context["active_students"] = Enrollment.objects.filter(
+            center=center,
+            group__teacher=actor,
+            status=EnrollmentStatus.ACTIVE,
+        ).count()
 
         my_payroll = TeacherPayroll.objects.filter(
             center=center,
