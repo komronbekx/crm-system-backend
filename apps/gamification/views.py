@@ -297,13 +297,10 @@ class MyGamificationStatsView(APIView):
             student_id=student.id,
             period="all",
         )
-        recent = (
-            PointTransaction.objects.filter(
-                center_id=student.center_id,
-                student_id=student.id,
-            )
-            .select_related("student", "group", "awarded_by")[:20]
-        )
+        recent = PointTransaction.objects.filter(
+            center_id=student.center_id,
+            student_id=student.id,
+        ).select_related("student", "group", "awarded_by")[:20]
 
         return Response(
             {
