@@ -1,3 +1,4 @@
+import contextlib
 import hmac
 import logging
 from typing import Any
@@ -75,7 +76,11 @@ class TelegramSupportWebhookView(APIView):
             return Response({"ok": True})
 
         chat = message.get("chat")
-        if not isinstance(chat, dict) or "id" not in chat or "message_id" not in message:
+        if (
+            not isinstance(chat, dict)
+            or "id" not in chat
+            or "message_id" not in message
+        ):
             return Response({"ok": True})
 
         chat_id = int(chat["id"])
@@ -129,13 +134,11 @@ class TelegramSupportWebhookView(APIView):
     ) -> None:
         text = str(message.get("text", "")).strip()
         if text.startswith("/start"):
-            try:
+            with contextlib.suppress(TelegramAPIError):
                 TelegramSupportService.send_message(
                     chat_id=user_chat_id,
                     text=WELCOME_TEXT,
                 )
-            except TelegramAPIError:
-                pass
             return
 
         full_name, username = _extract_user_info(message)
@@ -209,11 +212,9 @@ class TelegramSupportWebhookView(APIView):
             )
         except TelegramAPIError as exc:
             logger.warning("Admin javobini yuborishda xato: %s", exc)
-            try:
+            with contextlib.suppress(TelegramAPIError):
                 TelegramSupportService.send_message(
                     chat_id=from_chat_id,
                     message_thread_id=int(thread_id),
                     text="⚠️ Xabar yetkazilmadi (foydalanuvchi botni bloklagan bo'lishi mumkin).",
                 )
-            except TelegramAPIError:
-                pass
