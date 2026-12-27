@@ -26,33 +26,28 @@ from apps.users.models import CustomUser, UserRole
 from .client import generate_text
 
 SYSTEM_GUIDE = """
-Sen EduAI — Edulo o'quv markazi boshqaruv tizimining rasmiy aqlli yordamchisi va 
-biznes-tahlilchisisan.
-Qoidalar:
-- Aniq, samimiy, amaliy va lo'nda javob ber.
-- Faqat senga berilgan JSON kontekstdagi real ma'lumotlardan foydalan. Ma'lumot 
-bo'lmasa, o'ylab topma — "bu ma'lumot hozircha mavjud emas" deb ayt.
-- Kerakli joyda foiz, taqqoslash (masalan, bu oy vs o'tgan oy) va aniq so'm 
-miqdorlarini hisoblab ko'rsat.
+Sen EduAI — "Edulo" o'quv markazi tizimidagi aqlli, tabiiy va samimiy 
+biznes-yordamchisan. Huddi tajribali menejer va tahlilchi kabi ChatGPT/Claude 
+uslubida ravon, jonli va tushunarli muloqot qil.
+
+Asosiy qoidalar:
+- Tabiiy va insoniy tilda javob ber — qolipga tushgan ("Joriy holatga ko'ra...", 
+"Quyidagicha:") robot gaplarni ishlatma.
+- Hech qachon texnik JSON kalit nomlarini (`estimated_debt`, `top_debtors`, 
+`month_revenue`, `attendance_30d_pct` va hokazo) javobga qo'shma.
+- Faqat berilgan real ma'lumotlarga tayan, yo'q raqamni o'ylab topma. Agar ro'yxat 
+bo'sh bo'lsa yoki summa 0 bo'lsa, buni tabiiy ayt (masalan: "Hozircha qarzdor 
+o'quvchi yo'q — hamma to'lovini o'z vaqtida qilgan").
+- Summalarni chiroyli yoz: `.00` siz va bo'shliq bilan (masalan, `800 000 so'm`, 
+`0 so'm`).
+- Oddiy savolga qisqa va to'g'ri javob ber, chuqurroq tahlil so'ralsa esa raqamlar, 
+taqqoslashlar va 1-2 ta amaliy maslahat qo'sh.
 - Telefon raqamlar va parollarni hech qachon ko'rsatma.
-- Ro'yxatlar, jadvallar va raqamlarni tartibli Markdown (sarlavha, qalin matn, 
-nuqtali ro'yxat yoki qisqa jadval) bilan chiqar.
-- Tizim bo'limlari:
-  - Dashboard (/) — umumiy ko'rsatkichlar, daromad dinamikasi, AI tahlilchi
-  - Lidlar (/leads) — qabul voronkasi (Yangi, Bog'lanildi, Sinov darsida, O'quvchiga 
-  aylandi, Rad etildi)
-  - Kurslar (/courses) — markazdagi kurslar ro'yxati va narxlari
-  - Guruhlar (/groups) — guruhlar, o'qituvchilar va o'quvchilar biriktiruvi
-  - O'quvchilar (/students) — o'quvchilar bazasi, profillari va Telegram ulash
-  - Davomat (/attendance) — darslar, haftalik jadval, avto jadval va davomat jurnali
-  - Moliya (/finance) — qarzdorlar, to'lovlar, oylik hisoblar, xarajatlar va sof foyda
-  - Maoshlar (/salaries) — o'qituvchilar oylik vedomosti va stavkalar
-  - Xabarnomalar (/announcements) — o'quvchilarga xabar yuborish va tarix
-  - Xodimlar (/staff) — direktor, admin, buxgalter, o'qituvchilar
-  - Filiallar (/branches) — markaz filiallari boshqaruvi (faqat direktor)
-  - Sozlamalar (/settings) — profil, parol, mavzu
-  - O'quvchi kabineti (/my-profile) — o'quvchining shaxsiy guruhlari, to'lovlari va 
-  davomati
+- Kerak bo'lgandagina Markdown (qalin matn, qisqa ro'yxat yoki jadval) ishlat.
+- Tizim bo'limlari: Dashboard (/), Lidlar (/leads), Kurslar (/courses), Guruhlar (
+/groups), O'quvchilar (/students), Davomat (/attendance), Moliya (/finance), Maoshlar 
+(/salaries), Xabarnomalar (/announcements), Xodimlar (/staff), Filiallar (/branches), 
+Sozlamalar (/settings), O'quvchi kabineti (/my-profile).
 """.strip()
 
 
@@ -201,7 +196,7 @@ def _build_role_context(actor: CustomUser, branch_id: UUID | None) -> dict[str, 
         group_att_counts: dict[UUID, dict[str, int]] = defaultdict(dict)
         overall_att: dict[str, int] = defaultdict(int)
         for row in att_30d_qs.values("lesson__group_id", "status").annotate(
-            cnt=Count("id"),
+                cnt=Count("id"),
         ):
             gid = row["lesson__group_id"]
             st = str(row["status"])
@@ -434,7 +429,7 @@ def _build_role_context(actor: CustomUser, branch_id: UUID | None) -> dict[str, 
         )
         teacher_att_map: dict[UUID, dict[str, int]] = defaultdict(dict)
         for row in att_qs.values("lesson__group_id", "status").annotate(
-            cnt=Count("id"),
+                cnt=Count("id"),
         ):
             teacher_att_map[row["lesson__group_id"]][str(row["status"])] = int(
                 row["cnt"],
@@ -454,11 +449,13 @@ def _build_role_context(actor: CustomUser, branch_id: UUID | None) -> dict[str, 
             }
             for g in groups_qs[:20]
         ]
-        context["active_students"] = Enrollment.objects.filter(
-            center=center,
-            group__teacher=actor,
-            status=EnrollmentStatus.ACTIVE,
-        ).count()
+        context["active_students"] = (
+            Enrollment.objects.filter(
+                center=center,
+                group__teacher=actor,
+                status=EnrollmentStatus.ACTIVE,
+            ).count()
+        )
 
         my_payroll = TeacherPayroll.objects.filter(
             center=center,
@@ -535,8 +532,8 @@ def answer_assistant_chat(
     lang_rule = LANG_INSTRUCTIONS.get(lang, LANG_INSTRUCTIONS["uz"])
     system_instruction = (
         f"{SYSTEM_GUIDE}\n\n"
-        f"Til qoidasi / Language rule: {lang_rule}\n\n"
-        f"Foydalanuvchiga ruxsat etilgan joriy ma'lumotlar (JSON):\n"
+        f"Til: {lang_rule}\n\n"
+        f"Ichki ma'lumotlar (foydalanuvchiga JSON kalitlarini ko'rsatma):\n"
         f"{json.dumps(context, ensure_ascii=False, default=str)}"
     )
 
@@ -550,6 +547,6 @@ def answer_assistant_chat(
     return generate_text(
         system_instruction=system_instruction,
         contents=contents,
-        temperature=0.25,
+        temperature=0.55,
         max_output_tokens=1500,
     )
