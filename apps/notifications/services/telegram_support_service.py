@@ -114,9 +114,7 @@ class TelegramSupportService:
         user_chat_id: int,
     ) -> str:
         safe_name = html.escape(full_name or "Noma'lum")
-        user_line = (
-            f"@{html.escape(username)}" if username else "<i>username yo'q</i>"
-        )
+        user_line = f"@{html.escape(username)}" if username else "<i>username yo'q</i>"
         return (
             f"🆕 <b>Yangi murojaat</b>\n"
             f"👤 {safe_name} ({user_line})\n"
