@@ -10,6 +10,7 @@ from apps.academics.repositories import EnrollmentRepository
 from apps.attendance.models import Attendance, AttendanceStatus, Lesson
 from apps.attendance.repositories import AttendanceRepository, LessonRepository
 from apps.attendance.services.common import require_center_id
+from apps.gamification.models import PointReason, PointTransaction
 from apps.notifications.models import NotificationType
 from apps.notifications.services import notify_user
 from apps.notifications.tasks import send_absence_telegram_task
@@ -119,6 +120,51 @@ class AttendanceService:
             lesson_id=lesson.id,
             items=items,
         )
+
+        present_student_ids = [
+            student_id
+            for student_id, status in items
+            if status == AttendanceStatus.PRESENT
+        ]
+        not_present_student_ids = [
+            student_id
+            for student_id, status in items
+            if status != AttendanceStatus.PRESENT
+        ]
+
+        if present_student_ids:
+            existing_point_student_ids = set(
+                PointTransaction.objects.filter(
+                    center_id=lesson.center_id,
+                    lesson_id=lesson.id,
+                    reason=PointReason.ATTENDANCE,
+                    student_id__in=present_student_ids,
+                ).values_list("student_id", flat=True)
+            )
+            new_point_rows = [
+                PointTransaction(
+                    center_id=lesson.center_id,
+                    student_id=student_id,
+                    group_id=lesson.group_id,
+                    lesson_id=lesson.id,
+                    points=5,
+                    reason=PointReason.ATTENDANCE,
+                    note=f"Darsga keldi ({lesson.lesson_date})",
+                    awarded_by_id=actor.id,
+                )
+                for student_id in present_student_ids
+                if student_id not in existing_point_student_ids
+            ]
+            if new_point_rows:
+                PointTransaction.objects.bulk_create(new_point_rows)
+
+        if not_present_student_ids:
+            PointTransaction.objects.filter(
+                center_id=lesson.center_id,
+                lesson_id=lesson.id,
+                reason=PointReason.ATTENDANCE,
+                student_id__in=not_present_student_ids,
+            ).delete()
 
         if newly_absent_ids:
             students = Student.objects.filter(
