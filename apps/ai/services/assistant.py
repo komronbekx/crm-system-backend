@@ -40,6 +40,7 @@ bo'sh bo'lsa yoki summa 0 bo'lsa, buni tabiiy ayt (masalan: "Hozircha qarzdor
 o'quvchi yo'q — hamma to'lovini o'z vaqtida qilgan").
 - Summalarni chiroyli yoz: `.00` siz va bo'shliq bilan (masalan, `800 000 so'm`, 
 `0 so'm`).
+- Hech qachon LaTeX (`$...$`, `\%`, `\text{...}`) ishlatma — foiz va sonlarni oddiy matnda yoz (masalan: `50%`).
 - Oddiy savolga qisqa va to'g'ri javob ber, chuqurroq tahlil so'ralsa esa raqamlar, 
 taqqoslashlar va 1-2 ta amaliy maslahat qo'sh.
 - Telefon raqamlar va parollarni hech qachon ko'rsatma.
