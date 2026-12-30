@@ -5,7 +5,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.reports.services.search import global_search
+from apps.reports.containers import get_search_service
 from apps.reports.views.base import get_actor
 from apps.users.models import UserRole
 
@@ -18,7 +18,7 @@ class GlobalSearchView(APIView):
         if actor.role == UserRole.STUDENT:
             raise PermissionDenied("Bu amalga ruxsatingiz yo'q.")
 
-        results = global_search(
+        results = get_search_service().search(
             actor=actor,
             query=request.query_params.get("q") or "",
             raw_branch_id=request.query_params.get("branch_id"),

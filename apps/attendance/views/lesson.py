@@ -4,7 +4,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.attendance.containers import get_lesson_service
+from apps.attendance.containers import get_bulk_lesson_service, get_lesson_service
 from apps.attendance.models import Lesson
 from apps.attendance.permissions import IsAttendanceEditorOrAccountantReadOnly
 from apps.attendance.schemas import lesson_create_schema, lesson_list_schema
@@ -17,7 +17,6 @@ from apps.attendance.serializers.bulk import (
     BulkLessonGenerateResultSerializer,
     BulkLessonGenerateSerializer,
 )
-from apps.attendance.services.bulk_lessons import bulk_generate_lessons
 from apps.attendance.views.base import get_actor
 
 
@@ -74,7 +73,7 @@ class LessonBulkGenerateView(APIView):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
-        result = bulk_generate_lessons(
+        result = get_bulk_lesson_service().generate(
             actor=actor,
             group_id=data["group_id"],
             start_date=data["start_date"],

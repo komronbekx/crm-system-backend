@@ -1,4 +1,3 @@
-import os
 from datetime import timedelta
 from pathlib import Path
 
@@ -79,7 +78,7 @@ DATABASES = {
     },
 }
 
-REDIS_URL = os.getenv("REDIS_URL", "redis://127.0.0.1:6379/0")
+REDIS_URL = env.REDIS_URL
 
 CACHES = {
     "default": {
@@ -93,8 +92,8 @@ CACHES = {
     },
 }
 
-CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", "redis://127.0.0.1:6379/1")
-CELERY_RESULT_BACKEND = os.getenv("CELERY_RESULT_BACKEND", "redis://127.0.0.1:6379/2")
+CELERY_BROKER_URL = env.CELERY_BROKER_URL
+CELERY_RESULT_BACKEND = env.CELERY_RESULT_BACKEND
 CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
@@ -113,7 +112,7 @@ CELERY_BEAT_SCHEDULE = {
     },
     "cleanup-expired-demo-centers": {
         "task": "apps.core.tasks.cleanup_expired_demo_centers",
-        "schedule": crontab(minute=0),  # har soatda bir marta
+        "schedule": crontab(minute=0),
     },
 }
 
@@ -214,6 +213,6 @@ TELEGRAM_ADMIN_CHAT_ID = env.TELEGRAM_ADMIN_CHAT_ID
 
 DEMO_USER_PHONE = env.DEMO_USER_PHONE
 
-TELEGRAM_SUPPORT_BOT_TOKEN = os.getenv("TELEGRAM_SUPPORT_BOT_TOKEN", "")
-TELEGRAM_SUPPORT_GROUP_ID = int(os.getenv("TELEGRAM_SUPPORT_GROUP_ID", "0")) or None
-TELEGRAM_SUPPORT_WEBHOOK_SECRET = os.getenv("TELEGRAM_SUPPORT_WEBHOOK_SECRET", "")
+TELEGRAM_SUPPORT_BOT_TOKEN = env.TELEGRAM_SUPPORT_BOT_TOKEN
+TELEGRAM_SUPPORT_GROUP_ID = env.TELEGRAM_SUPPORT_GROUP_ID
+TELEGRAM_SUPPORT_WEBHOOK_SECRET = env.TELEGRAM_SUPPORT_WEBHOOK_SECRET

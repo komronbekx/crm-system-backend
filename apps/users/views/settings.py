@@ -1,11 +1,10 @@
 from rest_framework import status
-from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.users.models import UserRole
+from apps.users.containers import get_user_settings_service
 from apps.users.serializers.settings import (
     CenterSettingsSerializer,
     ChangePasswordSerializer,
@@ -22,18 +21,11 @@ class MeUpdateView(APIView):
         serializer = ProfileUpdateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        actor.full_name = serializer.validated_data["full_name"].strip()
-        actor.save(update_fields=["full_name"])
-
-        return Response(
-            {
-                "id": str(actor.id),
-                "full_name": actor.full_name,
-                "phone_number": actor.phone_number,
-                "role": (actor.role or "").lower(),
-            },
-            status=status.HTTP_200_OK,
+        data = get_user_settings_service().update_profile(
+            actor=actor,
+            full_name=serializer.validated_data["full_name"],
         )
+        return Response(data, status=status.HTTP_200_OK)
 
 
 class ChangePasswordView(APIView):
@@ -44,14 +36,11 @@ class ChangePasswordView(APIView):
         serializer = ChangePasswordSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        old_password = serializer.validated_data["old_password"]
-        new_password = serializer.validated_data["new_password"]
-
-        if not actor.check_password(old_password):
-            raise ValidationError({"old_password": "Joriy parol noto'g'ri."})
-
-        actor.set_password(new_password)
-        actor.save(update_fields=["password"])
+        get_user_settings_service().change_password(
+            actor=actor,
+            old_password=serializer.validated_data["old_password"],
+            new_password=serializer.validated_data["new_password"],
+        )
         return Response(
             {"detail": "Parol muvaffaqiyatli o'zgartirildi."},
             status=status.HTTP_200_OK,
@@ -63,28 +52,17 @@ class CenterSettingsView(APIView):
 
     def get(self, request: Request) -> Response:
         actor = get_actor(request)
-        if actor.role not in (UserRole.DIRECTOR, UserRole.ADMIN):
-            raise PermissionDenied(
-                "Faqat Direktor va Admin markaz sozlamalarini ko'ra oladi.",
-            )
-        if actor.center is None:
-            raise ValidationError({"detail": "O'quv markaz biriktirilmagan."})
+        center = get_user_settings_service().get_center_for_view(actor=actor)
         return Response(
-            CenterSettingsSerializer(actor.center).data,
+            CenterSettingsSerializer(center).data,
             status=status.HTTP_200_OK,
         )
 
     def patch(self, request: Request) -> Response:
         actor = get_actor(request)
-        if actor.role != UserRole.DIRECTOR:
-            raise PermissionDenied(
-                "Faqat Direktor markaz sozlamalarini o'zgartira oladi.",
-            )
-        if actor.center is None:
-            raise ValidationError({"detail": "O'quv markaz biriktirilmagan."})
-
+        center = get_user_settings_service().get_center_for_update(actor=actor)
         serializer = CenterSettingsSerializer(
-            actor.center,
+            center,
             data=request.data,
             partial=True,
         )

@@ -12,14 +12,14 @@ from apps.finance.views.expense import (
     ExpenseListCreateView,
     ProfitSummaryView,
 )
-from apps.finance.views.payment_excel import PaymentExportView
+from apps.finance.views.payment_export import PaymentExportView
 from apps.finance.views.salary import (
     TeacherPayrollCalculateView,
     TeacherPayrollListView,
     TeacherPayrollPayView,
     TeacherSalarySettingListUpsertView,
 )
-from apps.finance.views.telegram_parent import (
+from apps.notifications.views.telegram_parent import (
     StudentTelegramLinkView,
     TelegramParentWebhookView,
 )

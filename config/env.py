@@ -1,6 +1,4 @@
-import os
-
-from pydantic import SecretStr
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -26,14 +24,9 @@ class EnvSettings(BaseSettings):
     TELEGRAM_PARENT_BOT_USERNAME: str = ""
     TELEGRAM_WEBHOOK_SECRET: str = ""
 
-    TELEGRAM_SUPPORT_BOT_TOKEN: str = os.getenv("TELEGRAM_SUPPORT_BOT_TOKEN", "")
-    TELEGRAM_SUPPORT_GROUP_ID: int | None = (
-        int(os.getenv("TELEGRAM_SUPPORT_GROUP_ID", "0")) or None
-    )
-    TELEGRAM_SUPPORT_WEBHOOK_SECRET: str = os.getenv(
-        "TELEGRAM_SUPPORT_WEBHOOK_SECRET",
-        "",
-    )
+    TELEGRAM_SUPPORT_BOT_TOKEN: str = ""
+    TELEGRAM_SUPPORT_GROUP_ID: int | None = None
+    TELEGRAM_SUPPORT_WEBHOOK_SECRET: str = ""
 
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-3.5-flash-lite"
@@ -49,6 +42,13 @@ class EnvSettings(BaseSettings):
     REDIS_URL: str = "redis://127.0.0.1:6379/0"
     CELERY_BROKER_URL: str = "redis://127.0.0.1:6379/1"
     CELERY_RESULT_BACKEND: str = "redis://127.0.0.1:6379/2"
+
+    @field_validator("TELEGRAM_SUPPORT_GROUP_ID", mode="before")
+    @classmethod
+    def _empty_group_id_to_none(cls, value: object) -> object:
+        if value in ("", "0", 0, None):
+            return None
+        return value
 
     model_config = SettingsConfigDict(
         env_file=".env",
