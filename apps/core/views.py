@@ -1,17 +1,11 @@
-import html
-
 from rest_framework import status
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
-from rest_framework_simplejwt.tokens import RefreshToken
 
-from apps.notifications.telegram import send_telegram_message
-
-from .container import get_health_service
-from .management.commands.seed_demo import create_demo_workspace
+from .container import get_demo_service, get_health_service
 from .schemas import get_health_schema
 from .serializers import DemoRequestSerializer
 
@@ -21,8 +15,7 @@ class HealthResponseView(APIView):
 
     @get_health_schema
     def get(self, request: Request) -> Response:
-        service = get_health_service()
-        data, status_code = service.get_system_health()
+        data, status_code = get_health_service().get_system_health()
         return Response(data, status=status_code)
 
 
@@ -37,18 +30,13 @@ class DemoRequestView(APIView):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
-        comment = data.get("comment", "").strip()
-        text = (
-            "<b>🚀 Yangi Edulo so'rovi!</b>\n\n"
-            f"<b>Ism:</b> {html.escape(data['name'])}\n"
-            f"<b>Markaz:</b> {html.escape(data['center_name'])}\n"
-            f"<b>Telefon:</b> {html.escape(data['phone_number'])}\n"
-            f"<b>Tarif:</b> {html.escape(data['plan'])}"
+        get_demo_service().submit_demo_request(
+            name=data["name"],
+            center_name=data["center_name"],
+            phone_number=data["phone_number"],
+            plan=data["plan"],
+            comment=data.get("comment", ""),
         )
-        if comment:
-            text += f"\n<b>Izoh:</b> {html.escape(comment)}"
-
-        send_telegram_message(text)
         return Response({"ok": True}, status=status.HTTP_201_CREATED)
 
 
@@ -59,12 +47,5 @@ class DemoLoginView(APIView):
     throttle_scope = "demo_login"
 
     def post(self, request: Request) -> Response:
-        director = create_demo_workspace()
-        refresh = RefreshToken.for_user(director)
-        return Response(
-            {
-                "access": str(refresh.access_token),
-                "refresh": str(refresh),
-            },
-            status=status.HTTP_200_OK,
-        )
+        tokens = get_demo_service().create_demo_tokens()
+        return Response(tokens, status=status.HTTP_200_OK)

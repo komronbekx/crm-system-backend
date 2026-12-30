@@ -5,7 +5,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.finance.containers import get_charge_service
+from apps.finance.containers import get_bulk_charge_service, get_charge_service
 from apps.finance.models import Charge
 from apps.finance.permissions import IsFinanceStaff
 from apps.finance.schemas import charge_create_schema, charge_list_schema
@@ -16,7 +16,6 @@ from apps.finance.serializers import (
     ChargeFilterSerializer,
     ChargeReadSerializer,
 )
-from apps.finance.services.bulk_charges import bulk_create_charges
 from apps.finance.views.base import get_actor
 
 
@@ -79,7 +78,7 @@ class ChargeBulkCreateView(APIView):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
-        result = bulk_create_charges(
+        result = get_bulk_charge_service().generate(
             actor=actor,
             for_month=data["for_month"],
             description=data["description"],
