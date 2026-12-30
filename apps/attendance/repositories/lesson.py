@@ -1,6 +1,7 @@
 from datetime import date, time
 from uuid import UUID
 
+from django.db import transaction
 from django.db.models import QuerySet
 
 from apps.attendance.models import Lesson
@@ -42,12 +43,30 @@ class LessonRepository(BaseRepository):
         teacher_id: UUID | None = None,
     ) -> Lesson | None:
         qs = Lesson.objects.filter(id=lesson_id, center_id=center_id).select_related(
-            "group",
-            "group__branch",
+            "group", "group__branch"
         )
         if teacher_id is not None:
             qs = qs.filter(group__teacher_id=teacher_id)
         return qs.first()
+
+    def get_existing_dates(
+        self,
+        *,
+        center_id: UUID,
+        group_id: UUID,
+        start_date: date,
+        end_date: date,
+        start_time: time,
+    ) -> set[date]:
+        return set(
+            Lesson.objects.filter(
+                center_id=center_id,
+                group_id=group_id,
+                lesson_date__gte=start_date,
+                lesson_date__lte=end_date,
+                start_time=start_time,
+            ).values_list("lesson_date", flat=True)
+        )
 
     def create_lesson(
         self,
@@ -66,7 +85,10 @@ class LessonRepository(BaseRepository):
             end_time=end_time,
         )
         return Lesson.objects.select_related(
-            "group",
-            "group__course",
-            "group__branch",
+            "group", "group__course", "group__branch"
         ).get(id=lesson.id)
+
+    @transaction.atomic
+    def bulk_create_lessons(self, lessons: list[Lesson]) -> None:
+        if lessons:
+            Lesson.objects.bulk_create(lessons)

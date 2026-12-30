@@ -5,7 +5,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.reports.containers import get_report_service
+from apps.reports.containers import get_analytics_service, get_report_service
 from apps.reports.permissions import IsReportViewer
 from apps.reports.schemas import dashboard_report_schema
 from apps.reports.serializers import (
@@ -14,7 +14,6 @@ from apps.reports.serializers import (
     DashboardFilterSerializer,
     DashboardReportSerializer,
 )
-from apps.reports.services.analytics import get_dashboard_analytics
 from apps.reports.views.base import get_actor
 
 
@@ -51,7 +50,7 @@ class DashboardAnalyticsView(APIView):
         filter_serializer.is_valid(raise_exception=True)
         filters = filter_serializer.validated_data
 
-        data = get_dashboard_analytics(
+        data = get_analytics_service().get_dashboard_analytics(
             actor=actor,
             branch_id=filters.get("branch_id"),
         )

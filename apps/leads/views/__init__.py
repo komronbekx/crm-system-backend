@@ -1,6 +1,6 @@
-from .leads import LeadConvertView, LeadDetailView, LeadListCreateView
-from .public_apply import PublicLeadApplyView, PublicLeadLinkView
-from .public_views import PublicLeadCreateView, RegenerateLeadApiKeyView
+from .lead import LeadConvertView, LeadDetailView, LeadListCreateView
+from .public import PublicLeadApplyView, PublicLeadLinkView
+from .webhook import PublicLeadCreateView, RegenerateLeadApiKeyView
 
 __all__ = [
     "LeadConvertView",
