@@ -1,0 +1,62 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block content %}
+<div class="flex flex-col gap-8">
+  <div>
+    <h1 class="font-semibold text-2xl text-font-important-light dark:text-font-important-dark">
+      Boshqaruv paneli
+    </h1>
+    <p class="mt-1 text-sm text-font-subtle-light dark:text-font-subtle-dark">
+      Edulo platformasining umumiy holati va tezkor amallar
+    </p>
+  </div>
+
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    {% for card in edulo_kpis %}
+      <a
+        href="{{ card.link }}"
+        class="flex items-center justify-between rounded-default border border-base-200 bg-white p-5 transition hover:border-primary-500 dark:border-base-800 dark:bg-base-900 dark:hover:border-primary-500"
+      >
+        <div>
+          <p class="text-sm font-medium text-font-subtle-light dark:text-font-subtle-dark">
+            {{ card.title }}
+          </p>
+          <p class="mt-2 text-3xl font-semibold tracking-tight text-font-important-light dark:text-font-important-dark">
+            {{ card.value }}
+          </p>
+        </div>
+        <div class="flex h-12 w-12 items-center justify-center rounded-default bg-primary-50 text-primary-600 dark:bg-primary-950/60 dark:text-primary-400">
+          <span class="material-symbols-outlined text-2xl">{{ card.icon }}</span>
+        </div>
+      </a>
+    {% endfor %}
+  </div>
+
+  <div>
+    <h2 class="mb-4 text-base font-semibold text-font-important-light dark:text-font-important-dark">
+      Tezkor amallar
+    </h2>
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      {% for item in edulo_quick_links %}
+        <a
+          href="{{ item.link }}"
+          class="flex items-start gap-4 rounded-default border border-base-200 bg-white p-4 transition hover:border-primary-500 dark:border-base-800 dark:bg-base-900 dark:hover:border-primary-500"
+        >
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-default bg-base-100 text-primary-600 dark:bg-base-800 dark:text-primary-400">
+            <span class="material-symbols-outlined text-xl">{{ item.icon }}</span>
+          </div>
+          <div>
+            <p class="text-sm font-semibold text-font-important-light dark:text-font-important-dark">
+              {{ item.title }}
+            </p>
+            <p class="mt-0.5 text-xs text-font-subtle-light dark:text-font-subtle-dark">
+              {{ item.subtitle }}
+            </p>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

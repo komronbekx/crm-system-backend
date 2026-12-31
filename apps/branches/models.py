@@ -13,6 +13,8 @@ class Branch(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        verbose_name = "Filial"
+        verbose_name_plural = "Filiallar"
         db_table = "branches"
         ordering = ("created_at",)
         constraints = [
