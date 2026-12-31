@@ -1,8 +1,8 @@
 import secrets
-from datetime import date
 from typing import Any
 
 from django.db import models
+from django.utils import timezone
 
 from apps.core.models import BaseModel
 from apps.core.validators import phone_validator
@@ -94,7 +94,7 @@ class Center(BaseModel):
     def is_subscription_expired(self) -> bool:
         if self.is_demo or self.subscription_ends_at is None:
             return False
-        return self.subscription_ends_at < date.today()
+        return self.subscription_ends_at < timezone.localdate()
 
     def __str__(self) -> str:
         return self.name

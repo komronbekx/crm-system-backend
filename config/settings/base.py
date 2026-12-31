@@ -111,6 +111,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.notifications.tasks.send_daily_debt_reminders",
         "schedule": crontab(hour=9, minute=0),
     },
+    "send-subscription-expiry-reminders": {
+        "task": "apps.notifications.tasks.send_subscription_expiry_reminders",
+        "schedule": crontab(hour=9, minute=30),
+    },
     "cleanup-expired-demo-centers": {
         "task": "apps.core.tasks.cleanup_expired_demo_centers",
         "schedule": crontab(minute=0),

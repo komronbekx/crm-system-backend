@@ -135,3 +135,40 @@ def send_daily_debt_reminders() -> int:
                 sent_count += 1
 
     return sent_count
+
+
+@shared_task
+def send_subscription_expiry_reminders(days_before: int = 3) -> int:
+    """Obuna tugashidan bir necha kun oldin direktorlarga eslatma yuboradi."""
+    today = timezone.localdate()
+    target_date = today + timedelta(days=days_before)
+    title = "Obuna muddati tugamoqda"
+    repo = NotificationTaskRepository()
+
+    sent_count = 0
+    for center in repo.list_expiring_centers(target_date=target_date):
+        plan_label = center.get_plan_display()
+        message = (
+            f"«{center.name}» markazining {plan_label} tarifi "
+            f"{center.subscription_ends_at} sanasida tugaydi ({days_before} kun qoldi). "
+            "Tizim uzilishsiz ishlashi uchun obunani uzaytiring."
+        )
+        for director in repo.list_center_directors(center_id=center.id):
+            if repo.has_subscription_notification_today(
+                user_id=director.id,
+                center_id=center.id,
+                title=title,
+                today=today,
+            ):
+                continue
+            notify_user(
+                center_id=center.id,
+                user_id=director.id,
+                title=title,
+                message=message,
+                notification_type=NotificationType.SYSTEM,
+                link="/settings",
+            )
+            sent_count += 1
+
+    return sent_count

@@ -8,6 +8,7 @@ from apps.academics.models import Student
 from apps.attendance.models import Lesson
 from apps.finance.models import Charge, Payment, PaymentStatus
 from apps.notifications.models import Notification, NotificationType
+from apps.users.models import Center, CustomUser, UserRole
 
 
 class NotificationTaskRepository:
@@ -92,3 +93,33 @@ class NotificationTaskRepository:
     def mark_debt_reminder_sent(self, *, student: Student, sent_at: datetime) -> None:
         student.last_debt_reminder_at = sent_at
         student.save(update_fields=["last_debt_reminder_at"])
+
+    def list_expiring_centers(self, *, target_date: date) -> QuerySet[Center]:
+        return Center.objects.filter(
+            is_active=True,
+            is_demo=False,
+            subscription_ends_at=target_date,
+        ).only("id", "name", "plan", "subscription_ends_at")
+
+    def list_center_directors(self, *, center_id: UUID) -> QuerySet[CustomUser]:
+        return CustomUser.objects.filter(
+            center_id=center_id,
+            role=UserRole.DIRECTOR,
+            is_active=True,
+        ).only("id", "center_id")
+
+    def has_subscription_notification_today(
+        self,
+        *,
+        user_id: UUID,
+        center_id: UUID,
+        title: str,
+        today: date,
+    ) -> bool:
+        return Notification.objects.filter(
+            user_id=user_id,
+            center_id=center_id,
+            notification_type=NotificationType.SYSTEM,
+            title=title,
+            created_at__date=today,
+        ).exists()
