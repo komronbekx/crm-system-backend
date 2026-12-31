@@ -3,7 +3,8 @@ from typing import Any
 from rest_framework import serializers
 
 from apps.academics.models import Student
-from apps.ai.limits import get_monthly_ai_usage
+from apps.ai.repositories import AIUsageLogRepository
+from apps.ai.services.usage_limit import AIUsageLimitService
 from apps.branches.models import Branch
 from apps.users.models import Center, CustomUser
 
@@ -55,6 +56,7 @@ class CenterSettingsSerializer(serializers.ModelSerializer[Center]):
         return obj.lead_api_key
 
     def get_limits(self, obj: Center) -> dict[str, dict[str, int | None]]:
+        ai_usage_service = AIUsageLimitService(AIUsageLogRepository())
         return {
             "branches": {
                 "used": Branch.objects.filter(center_id=obj.id, is_active=True).count(),
@@ -71,7 +73,7 @@ class CenterSettingsSerializer(serializers.ModelSerializer[Center]):
                 "limit": obj.get_limit("staff"),
             },
             "ai_requests": {
-                "used": get_monthly_ai_usage(obj),
+                "used": ai_usage_service.get_monthly_usage(obj),
                 "limit": obj.get_limit("ai_requests"),
             },
         }
