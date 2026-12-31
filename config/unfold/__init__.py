@@ -1,158 +1,118 @@
-from django.urls import reverse_lazy
+from django.apps import apps
+from django.urls import NoReverseMatch, reverse
 
-UNFOLD = {
-    "SITE_TITLE": "Edulo Admin",
-    "SITE_HEADER": "Edulo",
-    "SITE_SUBHEADER": "O‘quv markazi boshqaruv paneli",
-    "SITE_SYMBOL": "school",
-    "SHOW_HISTORY": True,
-    "SHOW_VIEW_ON_SITE": False,
-    "BORDER_RADIUS": "10px",
-    "DASHBOARD_CALLBACK": "config.unfold.dashboard.dashboard_callback",
-    "COLORS": {
-        "primary": {
-            "50": "239 246 255",
-            "100": "219 234 254",
-            "200": "191 219 254",
-            "300": "147 197 253",
-            "400": "96 165 250",
-            "500": "59 130 246",
-            "600": "37 99 235",
-            "700": "29 78 216",
-            "800": "30 64 175",
-            "900": "30 58 138",
-            "950": "23 37 84",
+
+def _find_model(model_name: str, app_label: str | None = None):
+    if app_label:
+        try:
+            return apps.get_model(app_label, model_name)
+        except LookupError:
+            return None
+    for model in apps.get_models():
+        if model.__name__.lower() == model_name.lower():
+            return model
+    return None
+
+
+def _safe_count(model_name: str, app_label: str | None = None) -> int:
+    model = _find_model(model_name, app_label)
+    if model is None:
+        return 0
+    return model.objects.count()
+
+
+def _safe_model_url(
+    model_name: str, action: str = "changelist", app_label: str | None = None
+) -> str:
+    model = _find_model(model_name, app_label)
+    if model is None:
+        return ""
+    try:
+        return reverse(
+            f"admin:{model._meta.app_label}_{model._meta.model_name}_{action}"
+        )
+    except NoReverseMatch:
+        return ""
+
+
+def _safe_reverse(viewname: str, kwargs: dict | None = None) -> str:
+    try:
+        return reverse(viewname, kwargs=kwargs)
+    except NoReverseMatch:
+        return ""
+
+
+def dashboard_callback(request, context):
+    kpis = [
+        {
+            "title": "Markazlar",
+            "value": _safe_count("Center"),
+            "icon": "apartment",
+            "link": _safe_model_url("Center"),
         },
-    },
-    "SIDEBAR": {
-        "show_search": True,
-        "show_all_applications": False,
-        "navigation": [
-            {
-                "title": "Asosiy",
-                "separator": False,
-                "collapsible": False,
-                "items": [
-                    {
-                        "title": "Bosh sahifa",
-                        "icon": "dashboard",
-                        "link": reverse_lazy("admin:index"),
-                    },
-                ],
-            },
-            {
-                "title": "Markaz va foydalanuvchilar",
-                "separator": True,
-                "collapsible": True,
-                "items": [
-                    {
-                        "title": "Markazlar",
-                        "icon": "apartment",
-                        "link": reverse_lazy("admin:core_center_changelist"),
-                    },
-                    {
-                        "title": "Filiallar",
-                        "icon": "account_tree",
-                        "link": reverse_lazy("admin:branches_branch_changelist"),
-                    },
-                    {
-                        "title": "Foydalanuvchilar",
-                        "icon": "manage_accounts",
-                        "link": reverse_lazy("admin:users_customuser_changelist"),
-                    },
-                ],
-            },
-            {
-                "title": "Ta’lim jarayoni",
-                "separator": True,
-                "collapsible": True,
-                "items": [
-                    {
-                        "title": "Kurslar",
-                        "icon": "menu_book",
-                        "link": reverse_lazy("admin:academics_course_changelist"),
-                    },
-                    {
-                        "title": "Guruhlar",
-                        "icon": "groups",
-                        "link": reverse_lazy("admin:academics_group_changelist"),
-                    },
-                    {
-                        "title": "O‘quvchilar",
-                        "icon": "school",
-                        "link": reverse_lazy("admin:academics_student_changelist"),
-                    },
-                    {
-                        "title": "Yozilishlar",
-                        "icon": "person_add",
-                        "link": reverse_lazy("admin:academics_enrollment_changelist"),
-                    },
-                    {
-                        "title": "Darslar",
-                        "icon": "event_note",
-                        "link": reverse_lazy("admin:attendance_lesson_changelist"),
-                    },
-                    {
-                        "title": "Davomat",
-                        "icon": "fact_check",
-                        "link": reverse_lazy("admin:attendance_attendance_changelist"),
-                    },
-                ],
-            },
-            {
-                "title": "Moliya va sotuv",
-                "separator": True,
-                "collapsible": True,
-                "items": [
-                    {
-                        "title": "Hisob-kitoblar",
-                        "icon": "receipt_long",
-                        "link": reverse_lazy("admin:finance_charge_changelist"),
-                    },
-                    {
-                        "title": "Moliya (barchasi)",
-                        "icon": "payments",
-                        "link": reverse_lazy(
-                            "admin:app_list", kwargs={"app_label": "finance"}
-                        ),
-                    },
-                    {
-                        "title": "Lidlar",
-                        "icon": "filter_alt",
-                        "link": reverse_lazy(
-                            "admin:app_list", kwargs={"app_label": "leads"}
-                        ),
-                    },
-                ],
-            },
-            {
-                "title": "AI va tizim",
-                "separator": True,
-                "collapsible": True,
-                "items": [
-                    {
-                        "title": "AI so‘rovlar",
-                        "icon": "auto_awesome",
-                        "link": reverse_lazy(
-                            "admin:app_list", kwargs={"app_label": "ai"}
-                        ),
-                    },
-                    {
-                        "title": "Xabarnomalar",
-                        "icon": "notifications",
-                        "link": reverse_lazy(
-                            "admin:app_list", kwargs={"app_label": "notifications"}
-                        ),
-                    },
-                    {
-                        "title": "Gamifikatsiya",
-                        "icon": "emoji_events",
-                        "link": reverse_lazy(
-                            "admin:app_list", kwargs={"app_label": "gamification"}
-                        ),
-                    },
-                ],
-            },
-        ],
-    },
-}
+        {
+            "title": "Filiallar",
+            "value": _safe_count("Branch", "branches"),
+            "icon": "account_tree",
+            "link": _safe_model_url("Branch", "changelist", "branches"),
+        },
+        {
+            "title": "Foydalanuvchilar",
+            "value": _safe_count("CustomUser", "users"),
+            "icon": "manage_accounts",
+            "link": _safe_model_url("CustomUser", "changelist", "users"),
+        },
+        {
+            "title": "O‘quvchilar",
+            "value": _safe_count("Student", "academics"),
+            "icon": "school",
+            "link": _safe_model_url("Student", "changelist", "academics"),
+        },
+        {
+            "title": "Guruhlar",
+            "value": _safe_count("Group", "academics"),
+            "icon": "groups",
+            "link": _safe_model_url("Group", "changelist", "academics"),
+        },
+        {
+            "title": "Kurslar",
+            "value": _safe_count("Course", "academics"),
+            "icon": "menu_book",
+            "link": _safe_model_url("Course", "changelist", "academics"),
+        },
+    ]
+
+    quick_links = [
+        {
+            "title": "Yangi markaz qo‘shish",
+            "subtitle": "Tizimga yangi o‘quv markaz kiritish",
+            "icon": "add_business",
+            "link": _safe_model_url("Center", "add"),
+        },
+        {
+            "title": "Yangi foydalanuvchi",
+            "subtitle": "Xodim yoki admin yaratish",
+            "icon": "person_add",
+            "link": _safe_model_url("CustomUser", "add", "users"),
+        },
+        {
+            "title": "Hisob-kitoblar",
+            "subtitle": "To‘lov va qarzdorliklarni ko‘rish",
+            "icon": "receipt_long",
+            "link": _safe_model_url("Charge", "changelist", "finance"),
+        },
+        {
+            "title": "AI so‘rovlar",
+            "subtitle": "Tizimdagi AI tarixini tekshirish",
+            "icon": "auto_awesome",
+            "link": _safe_reverse("admin:app_list", {"app_label": "ai"}),
+        },
+    ]
+
+    context.update(
+        {
+            "edulo_kpis": [k for k in kpis if k["link"]],
+            "edulo_quick_links": [q for q in quick_links if q["link"]],
+        }
+    )
+    return context
