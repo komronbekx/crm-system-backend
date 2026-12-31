@@ -1,6 +1,5 @@
 from django.urls import reverse_lazy
 
-
 UNFOLD = {
     "SITE_TITLE": "Edulo Admin",
     "SITE_HEADER": "Edulo",
