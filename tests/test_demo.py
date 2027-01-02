@@ -75,7 +75,9 @@ def test_public_demo_request_calls_telegram_mock(api_client: APIClient) -> None:
         "phone_number": "+998901234567",
         "plan": "pro",
     }
-    with patch("apps.core.views.send_telegram_message", return_value=True) as mock_send:
+    with patch(
+        "apps.core.services.send_telegram_message", return_value=True
+    ) as mock_send:
         response = api_client.post(
             "/api/v1/public/demo-requests/",
             payload,

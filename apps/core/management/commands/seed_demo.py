@@ -293,7 +293,7 @@ def create_demo_workspace() -> Any:
     group_students = _create_students(center, groups, today, phone_seed)
     _create_lessons(center, groups, group_students, today)
 
-    call_sources = ("call", "phone", "phone_call")
+    call_sources = ("telegram",)
     _create_leads(
         center,
         [
