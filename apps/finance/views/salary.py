@@ -28,6 +28,17 @@ def _require_manager(user: object) -> tuple[CustomUser, UUID]:
     return user, user.center_id
 
 
+def _parse_optional_uuid(
+    value: str | None, field_name: str = "branch_id"
+) -> UUID | None:
+    if value is None or value.strip() == "":
+        return None
+    try:
+        return UUID(value.strip())
+    except ValueError as exc:
+        raise ValidationError({field_name: f"Noto'g'ri {field_name}."}) from exc
+
+
 def _serialize_setting(setting: TeacherSalarySetting) -> dict[str, Any]:
     return {
         "id": str(setting.id),
@@ -62,8 +73,9 @@ class TeacherSalarySettingListUpsertView(APIView):
 
     def get(self, request: Request) -> Response:
         actor, center_id = _require_manager(request.user)
-        branch_param = request.query_params.get("branch_id")
-        requested_branch_id = UUID(branch_param) if branch_param else None
+        requested_branch_id = _parse_optional_uuid(
+            request.query_params.get("branch_id"), "branch_id"
+        )
         effective_branch_id = resolve_effective_branch_id(
             actor=actor,
             requested_branch_id=requested_branch_id,
@@ -102,8 +114,9 @@ class TeacherPayrollListView(APIView):
         if user.role == UserRole.TEACHER:
             teacher_id = user.id
         elif user.role in MANAGE_ROLES:
-            branch_param = request.query_params.get("branch_id")
-            requested_branch_id = UUID(branch_param) if branch_param else None
+            requested_branch_id = _parse_optional_uuid(
+                request.query_params.get("branch_id"), "branch_id"
+            )
             branch_id = resolve_effective_branch_id(
                 actor=user,
                 requested_branch_id=requested_branch_id,

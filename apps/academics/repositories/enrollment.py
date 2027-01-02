@@ -44,6 +44,7 @@ class EnrollmentRepository(BaseRepository):
         enrollment_id: UUID,
         center_id: UUID,
         teacher_id: UUID | None = None,
+        branch_id: UUID | None = None,
     ) -> Enrollment | None:
         qs = Enrollment.objects.filter(
             id=enrollment_id,
@@ -51,6 +52,8 @@ class EnrollmentRepository(BaseRepository):
         ).select_related("student", "group", "group__course", "group__branch")
         if teacher_id is not None:
             qs = qs.filter(group__teacher_id=teacher_id)
+        if branch_id is not None:
+            qs = qs.filter(group__branch_id=branch_id)
         return qs.first()
 
     def exists_by_student_and_group(

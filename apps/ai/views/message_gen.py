@@ -38,17 +38,16 @@ class AiGenerateMessageView(BaseAiView):
         data = serializer.validated_data
 
         limits = get_ai_usage_limit_service()
-        limits.ensure_limit(center)
+        limits.check_and_record_usage(
+            center=center,
+            user=actor,
+            request_type=AIRequestType.GENERATE_MESSAGE,
+        )
         message = get_outreach_message_service().generate(
             message_type=data["message_type"],
             recipient_name=data["recipient_name"],
             context_text=data.get("context_text", ""),
             tone=data["tone"],
             lang=data.get("lang", "uz"),
-        )
-        limits.record_usage(
-            center=center,
-            user=actor,
-            request_type=AIRequestType.GENERATE_MESSAGE,
         )
         return Response({"message": message}, status=status.HTTP_200_OK)

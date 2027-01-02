@@ -72,10 +72,15 @@ class EnrollmentService:
     def get_enrollment(self, *, actor: CustomUser, enrollment_id: UUID) -> Enrollment:
         center_id = require_center_id(actor)
         teacher_id = actor.id if actor.role == UserRole.TEACHER else None
+        effective_branch_id = resolve_effective_branch_id(
+            actor=actor,
+            requested_branch_id=None,
+        )
         enrollment = self._enrollment_repository.get_by_id_in_center(
             enrollment_id=enrollment_id,
             center_id=center_id,
             teacher_id=teacher_id,
+            branch_id=effective_branch_id,
         )
         if enrollment is None:
             raise NotFound("Yozilish topilmadi.")
@@ -94,6 +99,10 @@ class EnrollmentService:
         end_date: date | None,
     ) -> Enrollment:
         center_id = require_center_id(actor)
+        effective_branch_id = resolve_effective_branch_id(
+            actor=actor,
+            requested_branch_id=None,
+        )
 
         student = self._student_repository.get_by_id_in_center(
             student_id=student_id,
@@ -108,6 +117,11 @@ class EnrollmentService:
         )
         if group is None:
             raise ValidationError({"group_id": "Guruh ushbu markazda topilmadi."})
+
+        if effective_branch_id is not None and group.branch_id != effective_branch_id:
+            raise ValidationError(
+                {"group_id": "Bu guruh sizning filialingizga tegishli emas."}
+            )
 
         if self._enrollment_repository.exists_by_student_and_group(
             student_id=student_id,

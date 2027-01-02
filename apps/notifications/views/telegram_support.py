@@ -26,9 +26,13 @@ class TelegramSupportWebhookView(APIView):
     authentication_classes = []
 
     def post(self, request: Request) -> Response:
-        secret = str(getattr(settings, "TELEGRAM_SUPPORT_WEBHOOK_SECRET", ""))
+        secret = str(getattr(settings, "TELEGRAM_SUPPORT_WEBHOOK_SECRET", "")).strip()
+        if not secret:
+            logger.error("TELEGRAM_SUPPORT_WEBHOOK_SECRET sozlanmagan")
+            return Response({"ok": False}, status=403)
+
         incoming = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
-        if secret and not hmac.compare_digest(incoming, secret):
+        if not incoming or not hmac.compare_digest(incoming, secret):
             return Response({"ok": False}, status=403)
 
         group_id: int | None = getattr(settings, "TELEGRAM_SUPPORT_GROUP_ID", None)

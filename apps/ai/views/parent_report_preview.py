@@ -42,7 +42,11 @@ class AiParentReportPreviewView(BaseAiView):
         student = delivery.get_student(data["student_id"], center)
 
         limits = get_ai_usage_limit_service()
-        limits.ensure_limit(center)
+        limits.check_and_record_usage(
+            center=center,
+            user=actor,
+            request_type=AIRequestType.GENERATE_MESSAGE,
+        )
         try:
             text = get_parent_report_service().generate(
                 student=student,
@@ -57,11 +61,6 @@ class AiParentReportPreviewView(BaseAiView):
                 status=status.HTTP_502_BAD_GATEWAY,
             )
 
-        limits.record_usage(
-            center=center,
-            user=actor,
-            request_type=AIRequestType.GENERATE_MESSAGE,
-        )
         return Response(
             {"text": text, "telegram_connected": bool(student.telegram_chat_id)},
             status=status.HTTP_200_OK,

@@ -10,9 +10,11 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
+from rest_framework.exceptions import ValidationError
 
 from apps.academics.models import Student
 from apps.branches.models import Branch
+from apps.users.models import Center
 
 HEADER_FILL = PatternFill(start_color="4F46E5", end_color="4F46E5", fill_type="solid")
 HEADER_FONT = Font(color="FFFFFF", bold=True, size=11)
@@ -126,6 +128,7 @@ def import_students_from_xlsx(
     file_bytes: bytes,
     center_id: UUID,
     default_branch_id: UUID | None,
+    restrict_branch_id: UUID | None = None,
 ) -> StudentImportResult:
     wb = load_workbook(filename=io.BytesIO(file_bytes), read_only=True, data_only=True)
     ws = wb.active
@@ -198,6 +201,14 @@ def import_students_from_xlsx(
                     )
                 )
                 continue
+            if restrict_branch_id is not None and matched != restrict_branch_id:
+                errors.append(
+                    ImportRowError(
+                        row=row_idx,
+                        error=f"Bu filialga import qilish huquqi yo'q: {raw_branch}",
+                    )
+                )
+                continue
             branch_id = matched
 
         seen_phones.add(phone)
@@ -214,6 +225,30 @@ def import_students_from_xlsx(
 
     if to_create:
         with transaction.atomic():
+            center = Center.objects.select_for_update().get(pk=center_id)
+            if center.is_subscription_expired:
+                raise ValidationError(
+                    {
+                        "detail": (
+                            "Obuna muddati tugagan. "
+                            "Import qilish uchun tarifni yangilang."
+                        )
+                    }
+                )
+            student_limit = center.get_limit("students")
+            if student_limit is not None:
+                current_count = Student.objects.filter(center_id=center_id).count()
+                available = max(student_limit - current_count, 0)
+                if len(to_create) > available:
+                    raise ValidationError(
+                        {
+                            "detail": (
+                                f"Tarif bo'yicha o'quvchilar limiti ({student_limit}) "
+                                f"oshib ketadi. Hozir: {current_count}, "
+                                f"bo'sh joy: {available}, faylda: {len(to_create)}."
+                            )
+                        }
+                    )
             Student.objects.bulk_create(to_create)
 
     return StudentImportResult(

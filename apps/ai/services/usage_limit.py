@@ -1,5 +1,6 @@
 from datetime import datetime
 
+from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied
 
@@ -46,3 +47,19 @@ class AIUsageLimitService:
         request_type: AIRequestType,
     ) -> None:
         self.repository.create(center=center, user=user, request_type=request_type)
+
+    def check_and_record_usage(
+        self,
+        center: Center,
+        user: CustomUser | None,
+        request_type: AIRequestType,
+    ) -> None:
+        """Atomically lock center, verify monthly AI limit, and record usage."""
+        with transaction.atomic():
+            locked_center = Center.objects.select_for_update().get(pk=center.pk)
+            self.ensure_limit(locked_center)
+            self.repository.create(
+                center=locked_center,
+                user=user,
+                request_type=request_type,
+            )

@@ -4,6 +4,7 @@ from uuid import UUID
 
 from django.db import transaction
 from django.db.models import QuerySet
+from django.utils import timezone
 from rest_framework.exceptions import NotFound, ValidationError
 
 from apps.academics.models import Group
@@ -141,12 +142,28 @@ class LeadService:
         discount_note: str = "",
         start_date: date | None = None,
     ) -> Lead:
-        lead = self.get_lead(actor=actor, lead_id=lead_id)
+        center_id = require_center_id(actor)
+        effective_branch_id = resolve_effective_branch_id(
+            actor=actor, requested_branch_id=None
+        )
+        lock_qs = Lead.objects.select_for_update().filter(
+            id=lead_id,
+            center_id=center_id,
+        )
+        if effective_branch_id is not None:
+            lock_qs = lock_qs.filter(branch_id=effective_branch_id)
+        lead = lock_qs.first()
+        if lead is None:
+            raise NotFound("Lid topilmadi.")
+
         if lead.converted_student_id is not None:
             raise ValidationError(
                 {"detail": "Bu lid allaqachon o'quvchiga aylantirilgan."}
             )
-        student = self._repository.create_student_from_lead(lead)
+
+        if discount < Decimal("0.00"):
+            raise ValidationError({"discount": "Chegirma manfiy bo'lishi mumkin emas."})
+
         group: Group | None = None
         if group_id is not None:
             group = self._repository.get_group_in_center(
@@ -154,13 +171,31 @@ class LeadService:
             )
             if group is None:
                 raise ValidationError({"group_id": "Guruh topilmadi."})
+            if (
+                effective_branch_id is not None
+                and group.branch_id != effective_branch_id
+            ):
+                raise ValidationError(
+                    {"group_id": "Guruh sizning filialingizga tegishli emas."}
+                )
+            if lead.branch_id is not None and group.branch_id != lead.branch_id:
+                raise ValidationError(
+                    {"group_id": "Guruh lidning filialiga tegishli emas."}
+                )
+            if discount > group.course.price:
+                raise ValidationError(
+                    {"discount": "Chegirma kurs narxidan oshmasligi kerak."}
+                )
+
+        student = self._repository.create_student_from_lead(lead)
+        if group is not None:
             self._repository.create_enrollment(
                 center_id=lead.center_id,
                 student=student,
                 group=group,
                 discount=discount,
                 discount_note=discount_note,
-                start_date=start_date or date.today(),
+                start_date=start_date or timezone.localdate(),
             )
 
         lead.converted_student = student

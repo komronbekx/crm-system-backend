@@ -36,15 +36,14 @@ class AiDashboardInsightsView(BaseAiView):
         data = serializer.validated_data
 
         limits = get_ai_usage_limit_service()
-        limits.ensure_limit(center)
+        limits.check_and_record_usage(
+            center=center,
+            user=actor,
+            request_type=AIRequestType.DASHBOARD_INSIGHTS,
+        )
         summary = get_dashboard_insights_service().generate(
             actor=actor,
             branch_id=data.get("branch_id"),
             lang=data.get("lang", "uz"),
-        )
-        limits.record_usage(
-            center=center,
-            user=actor,
-            request_type=AIRequestType.DASHBOARD_INSIGHTS,
         )
         return Response({"summary": summary}, status=status.HTTP_200_OK)

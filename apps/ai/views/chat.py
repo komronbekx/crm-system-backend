@@ -33,7 +33,11 @@ class AiChatView(BaseAiView):
         data = serializer.validated_data
 
         limits = get_ai_usage_limit_service()
-        limits.ensure_limit(center)
+        limits.check_and_record_usage(
+            center=center,
+            user=actor,
+            request_type=AIRequestType.CHAT,
+        )
         reply = get_assistant_chat_service().answer(
             actor=actor,
             message=data["message"],
@@ -41,5 +45,4 @@ class AiChatView(BaseAiView):
             history=data.get("history", []),
             lang=data.get("lang", "uz"),
         )
-        limits.record_usage(center=center, user=actor, request_type=AIRequestType.CHAT)
         return Response({"reply": reply}, status=status.HTTP_200_OK)

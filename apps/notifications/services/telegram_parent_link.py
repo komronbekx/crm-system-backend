@@ -1,5 +1,6 @@
 import hmac
 import html
+import logging
 from typing import Any
 from uuid import UUID
 
@@ -8,6 +9,8 @@ from rest_framework.exceptions import NotFound
 from apps.notifications.repositories.telegram_parent import TelegramParentRepository
 from apps.notifications.services.telegram_parent_service import TelegramParentService
 from config.env import env
+
+logger = logging.getLogger(__name__)
 
 
 class TelegramParentLinkService:
@@ -22,7 +25,10 @@ class TelegramParentLinkService:
     def verify_webhook_secret(self, provided: str) -> bool:
         expected = env.TELEGRAM_WEBHOOK_SECRET.strip()
         if not expected:
-            return True
+            logger.error("TELEGRAM_WEBHOOK_SECRET sozlanmagan")
+            return False
+        if not provided:
+            return False
         return hmac.compare_digest(provided, expected)
 
     def get_link_payload(self, *, student_id: UUID, center_id: UUID) -> dict[str, Any]:

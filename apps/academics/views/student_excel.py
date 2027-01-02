@@ -32,6 +32,15 @@ def _require_staff_center(user: object) -> tuple[CustomUser, UUID]:
     return user, user.center_id
 
 
+def _parse_optional_uuid(value: object, field_name: str) -> UUID | None:
+    if value is None or str(value).strip() == "":
+        return None
+    try:
+        return UUID(str(value).strip())
+    except ValueError as exc:
+        raise ValidationError({field_name: f"Noto'g'ri {field_name}."}) from exc
+
+
 def _xlsx_response(content: bytes, filename: str) -> HttpResponse:
     response = HttpResponse(content, content_type=XLSX_CONTENT_TYPE)
     response["Content-Disposition"] = f'attachment; filename="{filename}"'
@@ -43,8 +52,9 @@ class StudentExportView(APIView):
 
     def get(self, request: Request) -> HttpResponse:
         actor, center_id = _require_staff_center(request.user)
-        branch_param = request.query_params.get("branch_id")
-        requested_branch_id = UUID(branch_param) if branch_param else None
+        requested_branch_id = _parse_optional_uuid(
+            request.query_params.get("branch_id"), "branch_id"
+        )
         effective_branch_id = resolve_effective_branch_id(
             actor=actor,
             requested_branch_id=requested_branch_id,
@@ -90,10 +100,13 @@ class StudentImportView(APIView):
         raw_branch = (
             request.data.get("branch_id") if isinstance(request.data, Mapping) else None
         )
-        requested_branch_id = UUID(str(raw_branch)) if raw_branch else None
+        requested_branch_id = _parse_optional_uuid(raw_branch, "branch_id")
         effective_branch_id = resolve_effective_branch_id(
             actor=actor,
             requested_branch_id=requested_branch_id,
+        )
+        restrict_branch_id = (
+            effective_branch_id if actor.role == UserRole.ADMIN else None
         )
 
         try:
@@ -101,7 +114,10 @@ class StudentImportView(APIView):
                 file_bytes=uploaded.read(),
                 center_id=center_id,
                 default_branch_id=effective_branch_id,
+                restrict_branch_id=restrict_branch_id,
             )
+        except ValidationError:
+            raise
         except Exception as exc:
             raise ValidationError(f"Faylni o'qishda xatolik: {exc}") from exc
 
