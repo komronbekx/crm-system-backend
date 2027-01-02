@@ -177,7 +177,9 @@ def _create_lessons(
                 Attendance.objects.create(
                     center=center, student=student, lesson=lesson, status=status
                 )
-                if status != present:
+                # Award points only to 1 student per group (3 total) so the
+                # Top-3 widget shows a clean podium without stretching the KPI row.
+                if status != present or student_idx != 0:
                     continue
 
                 center.point_transactions.create(
@@ -188,13 +190,12 @@ def _create_lessons(
                     reason="attendance",
                     awarded_by=group.teacher,
                 )
-                # Different activity points so the Top-3 rating has a clear order
                 if offset == LESSON_DAY_OFFSETS[3]:
                     center.point_transactions.create(
                         student=student,
                         group=group,
                         lesson=lesson,
-                        points=2 * student_idx + group_idx + 1,
+                        points=(group_idx + 1) * 3,
                         reason="activity",
                         awarded_by=group.teacher,
                     )
