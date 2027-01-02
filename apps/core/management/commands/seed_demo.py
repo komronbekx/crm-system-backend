@@ -51,7 +51,9 @@ class LeadSpec:
     note: str
 
 
-def _resolve_choice(model: type[models.Model], field_name: str, *candidates: str) -> str:
+def _resolve_choice(
+    model: type[models.Model], field_name: str, *candidates: str
+) -> str:
     """Return the first candidate that exists in the field choices, or fail loudly."""
     choices = getattr(model._meta.get_field(field_name), "choices", None) or []
     values = {str(value).lower(): str(value) for value, _ in choices}
@@ -275,7 +277,11 @@ def create_demo_workspace() -> Any:
 
     groups = [
         Group.objects.create(
-            center=center, branch=course.branch, course=course, teacher=teacher, title=title
+            center=center,
+            branch=course.branch,
+            course=course,
+            teacher=teacher,
+            title=title,
         )
         for course, title in (
             (ielts, "IELTS-701"),
@@ -291,20 +297,62 @@ def create_demo_workspace() -> Any:
     _create_leads(
         center,
         [
-            LeadSpec("Alisher Navoiy", "new", ("instagram",), ielts, main_branch,
-                     "Kechki guruhga qiziqyapti"),
-            LeadSpec("Sarvinoz Karimova", "new", ("telegram",), frontend, chilonzor,
-                     "Boshlang'ich daraja"),
-            LeadSpec("Sirojiddin Xolikov", "contacted", call_sources, python_course,
-                     main_branch, "Ertaga qayta qo'ng'iroq"),
-            LeadSpec("Guli Safarova", "trial", ("website",), ielts, main_branch,
-                     "Sinov darsiga yozilgan"),
-            LeadSpec("Rustamjon Vohidov", "trial", ("walk_in",), frontend, chilonzor,
-                     "Noutbuki bilan keladi"),
-            LeadSpec("Shavkat Zokirov", "enrolled", ("referral",), ielts, main_branch,
-                     "To'lov qildi"),
-            LeadSpec("Dostonbek Erkinov", "lost", ("instagram",), frontend, chilonzor,
-                     "Vaqt mos kelmadi"),
+            LeadSpec(
+                "Alisher Navoiy",
+                "new",
+                ("instagram",),
+                ielts,
+                main_branch,
+                "Kechki guruhga qiziqyapti",
+            ),
+            LeadSpec(
+                "Sarvinoz Karimova",
+                "new",
+                ("telegram",),
+                frontend,
+                chilonzor,
+                "Boshlang'ich daraja",
+            ),
+            LeadSpec(
+                "Sirojiddin Xolikov",
+                "contacted",
+                call_sources,
+                python_course,
+                main_branch,
+                "Ertaga qayta qo'ng'iroq",
+            ),
+            LeadSpec(
+                "Guli Safarova",
+                "trial",
+                ("website",),
+                ielts,
+                main_branch,
+                "Sinov darsiga yozilgan",
+            ),
+            LeadSpec(
+                "Rustamjon Vohidov",
+                "trial",
+                ("walk_in",),
+                frontend,
+                chilonzor,
+                "Noutbuki bilan keladi",
+            ),
+            LeadSpec(
+                "Shavkat Zokirov",
+                "enrolled",
+                ("referral",),
+                ielts,
+                main_branch,
+                "To'lov qildi",
+            ),
+            LeadSpec(
+                "Dostonbek Erkinov",
+                "lost",
+                ("instagram",),
+                frontend,
+                chilonzor,
+                "Vaqt mos kelmadi",
+            ),
         ],
         phone_seed,
     )
