@@ -19,6 +19,7 @@ from apps.finance.views.salary import (
     TeacherPayrollPayView,
     TeacherSalarySettingListUpsertView,
 )
+from apps.finance.views.summary import FinanceSummaryView
 from apps.notifications.views.telegram_parent import (
     StudentTelegramLinkView,
     TelegramParentWebhookView,
@@ -40,6 +41,7 @@ urlpatterns = [
         ExpenseDeleteView.as_view(),
         name="expenses-delete",
     ),
+    path("finance/summary/", FinanceSummaryView.as_view(), name="finance-summary"),
     path("finance/profit/", ProfitSummaryView.as_view(), name="finance-profit"),
     path(
         "telegram/webhook/",

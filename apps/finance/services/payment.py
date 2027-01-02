@@ -10,7 +10,7 @@ from apps.academics.repositories import EnrollmentRepository
 from apps.branches.helpers import resolve_effective_branch_id
 from apps.finance.models import Payment, PaymentStatus, PaymentType
 from apps.finance.repositories import PaymentRepository
-from apps.finance.services.common import require_center_id
+from apps.finance.services.common import ensure_branch_access, require_center_id
 from apps.notifications.models import NotificationType
 from apps.notifications.services import notify_roles
 from apps.notifications.tasks import send_payment_receipt_telegram_task
@@ -77,6 +77,8 @@ class PaymentService:
                 }
             )
 
+        ensure_branch_access(actor, enrollment.group.branch_id)
+
         payment = self._payment_repository.create_payment(
             center_id=center_id,
             enrollment_id=enrollment_id,
@@ -112,6 +114,7 @@ class PaymentService:
         )
         if payment is None:
             raise NotFound("To'lov topilmadi.")
+        ensure_branch_access(actor, payment.enrollment.group.branch_id)
         if payment.status == PaymentStatus.CANCELLED:
             raise ValidationError("Bu to'lov allaqachon bekor qilingan.")
 

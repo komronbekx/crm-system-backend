@@ -66,9 +66,9 @@ class PaymentRepository(BaseRepository):
         if payment_type:
             qs = qs.filter(payment_type=payment_type)
         if date_from:
-            qs = qs.filter(created_at__date__gte=date.fromisoformat(date_from))
+            qs = qs.filter(payment_date__gte=date.fromisoformat(date_from))
         if date_to:
-            qs = qs.filter(created_at__date__lte=date.fromisoformat(date_to))
+            qs = qs.filter(payment_date__lte=date.fromisoformat(date_to))
         return qs.order_by("-created_at")
 
     def get_by_id_in_center(
