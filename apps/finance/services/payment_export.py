@@ -1,6 +1,7 @@
 from uuid import UUID
 
 from openpyxl import Workbook
+from rest_framework.exceptions import ValidationError
 
 from apps.academics.services.excel_service import _style_sheet, _workbook_to_bytes
 from apps.branches.helpers import resolve_effective_branch_id
@@ -35,7 +36,12 @@ class PaymentExportService:
         date_to: str = "",
     ) -> bytes:
         center_id = require_center_id(actor)
-        requested_branch_id = UUID(branch_id) if branch_id else None
+        requested_branch_id: UUID | None = None
+        if branch_id and branch_id.strip():
+            try:
+                requested_branch_id = UUID(branch_id.strip())
+            except ValueError as exc:
+                raise ValidationError({"branch_id": "Noto'g'ri branch_id."}) from exc
         effective_branch_id = resolve_effective_branch_id(
             actor=actor,
             requested_branch_id=requested_branch_id,
