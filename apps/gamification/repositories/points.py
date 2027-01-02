@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from django.db.models import QuerySet, Sum
+from django.db.models import Count, QuerySet, Sum
 from django.shortcuts import get_object_or_404
 
 from apps.academics.models import Group, Student
@@ -15,11 +15,14 @@ class GamificationRepository:
         *,
         center_id: UUID,
         group_id: UUID | None = None,
+        branch_id: UUID | None = None,
         since: datetime | None = None,
     ) -> QuerySet[PointTransaction]:
         qs = PointTransaction.objects.filter(center_id=center_id)
         if group_id is not None:
             qs = qs.filter(group_id=group_id)
+        if branch_id is not None:
+            qs = qs.filter(student__branch_id=branch_id)
         if since is not None:
             qs = qs.filter(created_at__gte=since)
         return qs
@@ -87,16 +90,50 @@ class GamificationRepository:
         *,
         center_id: UUID,
         group_id: UUID | None = None,
+        branch_id: UUID | None = None,
         since: datetime | None = None,
         limit: int = 10,
     ) -> list[dict[str, Any]]:
-        qs = self._base_qs(center_id=center_id, group_id=group_id, since=since)
+        qs = self._base_qs(
+            center_id=center_id,
+            group_id=group_id,
+            branch_id=branch_id,
+            since=since,
+        )
         rows = (
             qs.values("student_id", "student__full_name")
-            .annotate(total_points=Sum("points"))
+            .annotate(
+                total_points=Sum("points"),
+                entries_count=Count("id"),
+            )
             .order_by("-total_points", "student__full_name")[:limit]
         )
         return [dict(row) for row in rows]
+
+    def get_student_groups_map(
+        self,
+        *,
+        center_id: UUID,
+        student_ids: list[UUID],
+        group_id: UUID | None = None,
+        since: datetime | None = None,
+    ) -> dict[UUID, list[str]]:
+        if not student_ids:
+            return {}
+        qs = (
+            self._base_qs(center_id=center_id, group_id=group_id, since=since)
+            .filter(student_id__in=student_ids, group_id__isnull=False)
+            .values_list("student_id", "group__title")
+            .distinct()
+        )
+        result: dict[UUID, list[str]] = {}
+        for student_id, group_title in qs:
+            if not group_title:
+                continue
+            titles = result.setdefault(student_id, [])
+            if group_title not in titles:
+                titles.append(group_title)
+        return result
 
     def get_student_total(
         self,

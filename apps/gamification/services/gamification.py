@@ -79,16 +79,26 @@ class GamificationService:
         *,
         center_id: UUID,
         group_id: UUID | None = None,
+        branch_id: UUID | None = None,
         period: str = "month",
         limit: int = 10,
     ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
         if group_id is not None:
             self._repository.get_group_in_center(group_id=group_id, center_id=center_id)
+        since = self._since_for_period(period)
         rows = self._repository.get_leaderboard_rows(
             center_id=center_id,
             group_id=group_id,
-            since=self._since_for_period(period),
+            branch_id=branch_id,
+            since=since,
             limit=limit,
+        )
+        student_ids = [row["student_id"] for row in rows]
+        groups_map = self._repository.get_student_groups_map(
+            center_id=center_id,
+            student_ids=student_ids,
+            group_id=group_id,
+            since=since,
         )
         entries: list[dict[str, Any]] = [
             {
@@ -96,6 +106,8 @@ class GamificationService:
                 "student_id": str(row["student_id"]),
                 "full_name": str(row["student__full_name"]),
                 "total_points": int(row["total_points"] or 0),
+                "entries_count": int(row["entries_count"] or 0),
+                "groups": groups_map.get(row["student_id"], []),
             }
             for idx, row in enumerate(rows, start=1)
         ]
