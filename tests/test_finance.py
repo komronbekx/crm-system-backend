@@ -1,6 +1,8 @@
 from datetime import date
 from decimal import Decimal
+from typing import Any
 
+import pytest
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -167,3 +169,56 @@ class FinanceTests(APITestCase):
             reverse("payments-cancel", kwargs={"payment_id": payment.id})
         )
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
+
+
+@pytest.mark.django_db
+def test_finance_summary_and_branch_isolation(
+    center_factory: Any,
+    branch_factory: Any,
+    user_factory: Any,
+    course_factory: Any,
+    group_factory: Any,
+    student_factory: Any,
+    auth_client: Any,
+) -> None:
+    center = center_factory()
+    own = branch_factory(center=center)
+    other = branch_factory(center=center, name="Ikkinchi filial")
+    director = user_factory(center=center, branch=own)
+    admin = user_factory(center=center, branch=own, role=UserRole.ADMIN)
+    course = course_factory(center=center, branch=other)
+    group = group_factory(center=center, branch=other, course=course, teacher=director)
+    enrollments = [
+        Enrollment.objects.create(
+            center=center,
+            student=student_factory(center=center, branch=other),
+            group=group,
+            status="active",
+            start_date=date(2026, 1, 1),
+        )
+        for _ in range(25)
+    ]
+    for enrollment in enrollments:
+        Charge.objects.create(
+            center=center,
+            enrollment=enrollment,
+            for_month=date(2026, 1, 1),
+            amount=Decimal("1000"),
+        )
+
+    data = auth_client(director).get("/api/v1/finance/summary/").json()
+    assert data["charge_count"] == 25
+    assert Decimal(data["total_charged"]) == Decimal("25000")
+    assert Decimal(data["total_debt"]) == Decimal("25000")
+
+    response = auth_client(admin).post(
+        "/api/v1/payments/",
+        {
+            "enrollment_id": str(enrollments[0].id),
+            "payment_type": "cash",
+            "amount": "1000",
+            "payment_date": "2026-01-05",
+        },
+        format="json",
+    )
+    assert response.status_code == 403

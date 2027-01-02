@@ -6,6 +6,7 @@ from apps.finance.repositories import (
     PaymentRepository,
     SalaryRepository,
 )
+from apps.finance.repositories.summary import FinanceSummaryRepository
 from apps.finance.services import (
     BulkChargeService,
     ChargeService,
@@ -15,6 +16,7 @@ from apps.finance.services import (
     PaymentService,
     SalaryService,
 )
+from apps.finance.services.summary import FinanceSummaryService
 
 
 def get_charge_service() -> ChargeService:
@@ -49,3 +51,10 @@ def get_expense_service() -> ExpenseService:
 
 def get_salary_service() -> SalaryService:
     return SalaryService(repository=SalaryRepository())
+
+
+def get_finance_summary_service() -> FinanceSummaryService:
+    return FinanceSummaryService(
+        summary_repository=FinanceSummaryRepository(),
+        debtor_repository=DebtorRepository(),
+    )
