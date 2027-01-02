@@ -2,6 +2,7 @@ from datetime import date, time
 from decimal import Decimal
 
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
@@ -83,7 +84,7 @@ class AttendanceTests(APITestCase):
 
         self.lesson_a1 = Lesson.objects.create(
             group=self.group_a1,
-            lesson_date=date(2026, 12, 14),
+            lesson_date=timezone.localdate(),
             start_time=time(14, 0),
             end_time=time(16, 0),
             center=self.center_a,
